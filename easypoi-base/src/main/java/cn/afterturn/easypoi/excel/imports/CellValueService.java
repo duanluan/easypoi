@@ -117,14 +117,16 @@ public class CellValueService {
                             : cell.getRichStringCellValue().getString();
                     break;
                 case NUMERIC:
+                    result = readNumericCell(cell);
                     if (DateUtil.isCellDateFormatted(cell)) {
                         if ("class java.lang.String".equals(classFullName)) {
-                            result = formateDate(entity, cell.getDateCellValue());
+                            if (StringUtils.isNotEmpty(entity.getFormat()) && cell.getDateCellValue() != null) {
+                                SimpleDateFormat format = new SimpleDateFormat(entity.getFormat());
+                                result = format.format(cell.getDateCellValue());
+                            }
                         } else if ("class java.lang.Object".equals(classFullName)) {
                             result = DateUtil.getJavaDate(cell.getNumericCellValue());
                         }
-                    } else {
-                        result = readNumericCell(cell);
                     }
                     break;
                 case BOOLEAN:
@@ -189,15 +191,6 @@ public class CellValueService {
         }
         return null;
     }
-
-    private String formateDate(ExcelImportEntity entity, Date value) {
-        if (StringUtils.isNotEmpty(entity.getFormat()) && value != null) {
-            SimpleDateFormat format = new SimpleDateFormat(entity.getFormat());
-            return format.format(value);
-        }
-        return value;
-    }
-
 
     /**
      * 获取cell的值
