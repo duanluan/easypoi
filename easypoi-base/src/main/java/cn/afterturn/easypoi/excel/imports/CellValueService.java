@@ -195,7 +195,7 @@ public class CellValueService {
             SimpleDateFormat format = new SimpleDateFormat(entity.getFormat());
             return format.format(value);
         }
-        return null;
+        return value;
     }
 
 
