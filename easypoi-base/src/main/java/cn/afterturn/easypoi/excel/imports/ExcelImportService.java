@@ -560,9 +560,8 @@ public class ExcelImportService extends ImportBaseService {
                     LOGGER.error("excel列顺序不一致");
                     throw new ExcelImportException(ExcelImportEnum.IS_NOT_A_VALID_TEMPLATE);
                 }
-                int i = 0;
-                for (String title : titlemap.values()) {
-                    if (!StringUtils.equals(title, params.getImportFields()[i++])) {
+                for (Integer key : titlemap.keySet()) {
+                    if (!StringUtils.equals(titlemap.get(key), params.getImportFields()[key])) {
                         LOGGER.error("excel列顺序不一致");
                         throw new ExcelImportException(ExcelImportEnum.IS_NOT_A_VALID_TEMPLATE);
                     }
