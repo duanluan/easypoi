@@ -32,6 +32,12 @@ public class CsvImportParams extends ExcelBaseParams {
     private int titleRows = 0;
 
     /**
+     * 导入时校验excel的标题列顺序。依赖于importFields的配置顺序
+     */
+    private boolean needCheckOrder = false;
+
+
+    /**
      * 表头行数,默认1
      */
     private int headRows = 1;
@@ -63,8 +69,27 @@ public class CsvImportParams extends ExcelBaseParams {
 
     private Integer keyIndex = null;
 
+    private String[] importFields;
+
+
     public CsvImportParams() {
 
+    }
+
+    public String[] getImportFields() {
+        return importFields;
+    }
+
+    public void setImportFields(String[] importFields) {
+        this.importFields = importFields;
+    }
+
+    public boolean isNeedCheckOrder() {
+        return needCheckOrder;
+    }
+
+    public void setNeedCheckOrder(boolean needCheckOrder) {
+        this.needCheckOrder = needCheckOrder;
     }
 
     public CsvImportParams(String encoding) {
