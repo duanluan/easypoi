@@ -543,8 +543,9 @@ public final class ExcelExportOfTemplateUtil extends BaseExportService {
                                         .trim(), map).toString())) {
                             PoiSheetUtil.deleteColumn(sheet, i);
                             i--;
+                        }else{
+                            cell.setCellValue("");
                         }
-                        cell.setCellValue("");
                     }
                 }
             }
