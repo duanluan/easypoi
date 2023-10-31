@@ -228,7 +228,7 @@ public class ExcelExportService extends BaseExportService {
             sheet.protectSheet(UUID.randomUUID().toString());
         }
         sheet.setForceFormulaRecalculation(true);
-        if (isAutoSize(entity, entityList)) {
+        if (isAutoSize(entity, entityList)&&!dataSet.isEmpty()) {
             for (int len = Math.max(sheet.getRow(0).getLastCellNum(), sheet.getRow(1).getLastCellNum()), i = 0; i < len; i++) {
                 sheet.autoSizeColumn(i, true);
             }
