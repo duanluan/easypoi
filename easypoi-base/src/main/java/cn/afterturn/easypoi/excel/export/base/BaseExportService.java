@@ -100,16 +100,16 @@ public abstract class BaseExportService extends ExportCommonService {
 
                     if (entity.getType() == BaseTypeConstants.STRING_TYPE) {
                         createStringCell(row, cellNum++, value == null ? "" : value.toString(),
-                                index % 2 == 0 ? getStyles(false, entity) : getStyles(true, entity),
+                                getStyles(null, index, entity, t, value),
                                 entity);
 
                     } else if (entity.getType() == BaseTypeConstants.DOUBLE_TYPE) {
                         createDoubleCell(row, cellNum++, value == null ? "" : value.toString(),
-                                index % 2 == 0 ? getStyles(false, entity) : getStyles(true, entity),
+                                getStyles(null, index, entity, t, value),
                                 entity);
                     } else if (entity.getType() == BaseTypeConstants.Symbol_TYPE) {
                         createSymbolCell(row, cellNum++, value,
-                                index % 2 == 0 ? getStyles(false, entity) : getStyles(true, entity),
+                                getStyles(null, index, entity, t, value),
                                 entity);
                     } else {
                         createImageCell(patriarch, entity, row, cellNum++,
@@ -499,6 +499,13 @@ public abstract class BaseExportService extends ExportCommonService {
      */
     public CellStyle getStyles(boolean needOne, ExcelExportEntity entity) {
         return excelExportStyler.getStyles(needOne, entity);
+    }
+
+    /**
+     * 获取样式
+     */
+    public CellStyle getStyles(Cell cell, int dataRow, ExcelExportEntity entity, Object obj, Object data) {
+        return excelExportStyler.getStyles(cell, dataRow, entity, obj, data);
     }
 
     /**
