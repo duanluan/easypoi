@@ -40,12 +40,7 @@ import org.apache.poi.ss.util.CellRangeAddressList;
 import org.apache.poi.xssf.usermodel.XSSFDataValidation;
 
 import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Iterator;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -354,9 +349,11 @@ public class ExcelExportService extends BaseExportService {
 
     private String[] getAddressListValues(ExcelExportEntity entity) {
         if (StringUtils.isNotEmpty(entity.getDict())) {
-            String[] arr = new String[this.dictHandler.getList(entity.getDict()).size()];
+            List<Map> dictList = this.dictHandler.getList(entity.getDict());
+            String[] arr = new String[dictList.size()];
             for (int i = 0; i < arr.length; i++) {
-                arr[i] = this.dictHandler.getList(entity.getDict()).get(i).get("dictValue").toString();
+//                arr[i] = this.dictHandler.getList(entity.getDict()).get(i).get("dictValue").toString();
+                arr[i] = dictList.get(i).get("dictValue").toString();
             }
             return arr;
         } else if (entity.getReplace() != null && entity.getReplace().length > 0) {
