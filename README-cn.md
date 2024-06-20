@@ -6,7 +6,7 @@ EasyPoi Excel和 Word简易工具类
 就可以方便的写出Excel导出,Excel模板导出,Excel导入,Word模板导出,通过简单的注解和模板
 语言(熟悉的表达式语法),完成以前复杂的写法
 
-**早已远离开发，开源兴趣使然，各位高猿自用，无事勿扰拜谢。**
+**悟耘信息承接运营，感觉大家长期支持，未来我们将持续开发**
 
 	官网： http://www.wupaas.com/
 	邮箱： wuyundev@163.com
@@ -15,26 +15,11 @@ EasyPoi Excel和 Word简易工具类
 
 **开发指南**
 
-**[http://doc.wupaas.com/docs/easypoi/easypoi-1c0u4mo8p4ro8](http://doc.wupaas.com/docs/easypoi/easypoi-1c0u4mo8p4ro8)**
+**[http://doc.wupaas.com](http://doc.wupaas.com)**
 
+**为了全职持续开源，需要付费获取文档账户，添加企业微信获取技术支持**
 
-[用户征集](https://gitee.com/lemur/easypoi/issues/IFDX7)
-
-
-按登记顺序展示,如果你正在使用EasyPoi欢迎在 https://gitee.com/lemur/easypoi/issues/IFDX7 登记。仅作为开源参考，不作其它用途
-
-   - [博彦科技](http://www.beyondsoft.com)
-   - [图灵谷北京科技有限公司](http://www.turingoal.com)
-   - [河南八六三软件股份有限公司](http://www.863soft.com/cn/)
-   - [网易](http://www.163.com)
-   - [港华燃气](http://www.towngas.com.cn/)
-   - [北京易才博普奥管理顾问有限公司](https://www.weifenghr.com/)
-   - [中投国信(北京)科技发展有限公司](http://sic-credit.cn/)
-   - [武汉格事化信息技术](https://www.getto1.com/)
-   - [北京辰森世纪科技股份有限公司](http://www.choicesoft.com.cn/)
-   - [深圳市太美亚电子科技有限公司](https://www.timeyaa.com/)
-   
-    
+![微信](http://www.wupaas.com/open/img/zhaosuo.png)
 
 版本介绍
 
