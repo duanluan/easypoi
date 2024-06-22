@@ -26,8 +26,8 @@ import org.slf4j.LoggerFactory;
  * 缓存管理
  *
  * @author JueYue
- *  2014年2月10日
- *  2015年10月17日
+ * 2014年2月10日
+ * 2015年10月17日
  * @version 1.1
  */
 public final class POICacheManager {
@@ -45,8 +45,9 @@ public final class POICacheManager {
             //复杂数据,防止操作原数据
             if (LOCAL_FILE_LOADER.get() != null) {
                 result = LOCAL_FILE_LOADER.get().getFile(id);
+            } else {
+                result = fileLoader.getFile(id);
             }
-            result = fileLoader.getFile(id);
             result = Arrays.copyOf(result, result.length);
             return new ByteArrayInputStream(result);
         } catch (Exception e) {
@@ -61,6 +62,7 @@ public final class POICacheManager {
 
     /**
      * 一次线程有效
+     *
      * @param fileLoader
      */
     public static void setFileLoaderOnce(IFileLoader fileLoader) {
