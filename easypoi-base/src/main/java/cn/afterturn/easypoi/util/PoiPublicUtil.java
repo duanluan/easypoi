@@ -22,6 +22,7 @@ import cn.afterturn.easypoi.excel.annotation.ExcelCollection;
 import cn.afterturn.easypoi.excel.annotation.ExcelEntity;
 import cn.afterturn.easypoi.excel.annotation.ExcelIgnore;
 import cn.afterturn.easypoi.word.entity.params.ExcelListEntity;
+import cn.afterturn.easypoi.word.entity.params.WordTable;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.hssf.usermodel.*;
 import org.apache.poi.ooxml.POIXMLDocumentPart;
@@ -365,7 +366,7 @@ public final class PoiPublicUtil {
             params = currentText.substring(currentText.indexOf(START_STR) + 2, currentText.indexOf(END_STR));
             Object obj = PoiElUtil.eval(params.trim(), map);
             //判断图片或者是集合
-            if (obj instanceof ImageEntity || obj instanceof List || obj instanceof ExcelListEntity) {
+            if (obj instanceof ImageEntity || obj instanceof List || obj instanceof ExcelListEntity || obj instanceof WordTable) {
                 return obj;
             } else if (obj != null) {
                 currentText = currentText.replace(START_STR + params + END_STR, obj.toString());

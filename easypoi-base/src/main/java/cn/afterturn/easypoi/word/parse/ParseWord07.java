@@ -20,10 +20,16 @@ import cn.afterturn.easypoi.entity.ImageEntity;
 import cn.afterturn.easypoi.util.PoiPublicUtil;
 import cn.afterturn.easypoi.word.entity.MyXWPFDocument;
 import cn.afterturn.easypoi.word.entity.params.ExcelListEntity;
+import cn.afterturn.easypoi.word.entity.params.WordTable;
 import cn.afterturn.easypoi.word.parse.excel.ExcelEntityParse;
 import cn.afterturn.easypoi.word.parse.excel.ExcelMapParse;
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.xwpf.usermodel.*;
+import org.apache.xmlbeans.XmlCursor;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTP;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -55,8 +61,8 @@ public class ParseWord07 {
         // 判断是不是迭代输出
         if (currentText.contains(FOREACH) && currentText.startsWith(START_STR)) {
             currentText = currentText.replace(FOREACH, EMPTY).replace(START_STR, EMPTY).replace(END_STR, EMPTY);
-            String[] keys   = currentText.replaceAll("\\s{1,}", " ").trim().split(" ");
-            List   list = (List)PoiPublicUtil.getParamsValue(keys[0], map);
+            String[] keys = currentText.replaceAll("\\s{1,}", " ").trim().split(" ");
+            List list = (List) PoiPublicUtil.getParamsValue(keys[0], map);
             list.forEach(obj -> {
                 if (obj instanceof ImageEntity) {
                     currentRun.setText("", 0);
@@ -71,6 +77,9 @@ public class ParseWord07 {
             if (obj instanceof ImageEntity) {
                 currentRun.setText("", 0);
                 ExcelMapParse.addAnImage((ImageEntity) obj, currentRun);
+            } else if (obj instanceof WordTable) {
+                currentRun.setText("", 0);
+                insertTable(paragraph, obj);
             } else {
                 currentText = obj.toString();
                 PoiPublicUtil.setWordText(currentRun, currentText);
@@ -81,6 +90,53 @@ public class ParseWord07 {
             paragraph.getRuns().get(runIndex.get(k)).setText("", 0);
         }
         runIndex.clear();
+    }
+
+    /**
+     * 插入表格
+     *
+     * @param paragraph 段落
+     * @param obj       参数
+     * @return void
+     * @author Pursuer
+     * @date 2023/4/20
+     * @since 1.0
+     **/
+    private void insertTable(XWPFParagraph paragraph, Object obj) {
+        //获取表格对象
+        WordTable wordTable = (WordTable) obj;
+        //判断表头和数据是否都为空
+        if (CollUtil.isEmpty(wordTable.getHeaders()) && CollUtil.isEmpty(wordTable.getData())) {
+            return;
+        }
+        //获取光标
+        XmlCursor cursor = paragraph.getCTP().newCursor();
+
+        //插入表格
+        XWPFTable table = paragraph.getDocument().insertNewTbl(cursor);
+        //先删除设定好的行
+        table.removeRow(0);
+        //添加表头
+        Map<String, String> headers = wordTable.getHeaders();
+        //定义行索引
+        int rowIndex = 0;
+        if (CollUtil.isNotEmpty(headers)) {
+            XWPFTableRow headerRow = table.insertNewTableRow(rowIndex++);
+            for (Map.Entry<String, String> entry : headers.entrySet()) {
+                headerRow.createCell().setText(entry.getValue());
+            }
+        }
+        //添加数据
+        List<?> dataList = wordTable.getData();
+        if (CollUtil.isEmpty(dataList)) {
+            return;
+        }
+        for (Object data : dataList) {
+            XWPFTableRow dataRow = table.insertNewTableRow(rowIndex++);
+            for (Map.Entry<String, String> entry : headers.entrySet()) {
+                dataRow.createCell().setText(StrUtil.toString(BeanUtil.getFieldValue(data, entry.getKey())));
+            }
+        }
     }
 
     /**
@@ -98,8 +154,8 @@ public class ParseWord07 {
         if (text != null && text.contains(FOREACH) && text.startsWith(START_STR)) {
             text = text.replace(FOREACH_NOT_CREATE, EMPTY).replace(FOREACH_AND_SHIFT, EMPTY)
                     .replace(FOREACH, EMPTY).replace(START_STR, EMPTY);
-            String[] keys   = text.replaceAll("\\s{1,}", " ").trim().split(" ");
-            Object   result = PoiPublicUtil.getParamsValue(keys[0], map);
+            String[] keys = text.replaceAll("\\s{1,}", " ").trim().split(" ");
+            Object result = PoiPublicUtil.getParamsValue(keys[0], map);
             //添加list默认值，避免将{{$fe: list t.sn	t.hoby	t.remark}} 这类标签直接显示出来
             return Objects.nonNull(result) ? result : new ArrayList<Map<String, Object>>(0);
         }
@@ -197,9 +253,9 @@ public class ParseWord07 {
      * 2013-11-17
      */
     private void parseThisTable(XWPFTable table, Map<String, Object> map) throws Exception {
-        XWPFTableRow        row;
+        XWPFTableRow row;
         List<XWPFTableCell> cells;
-        Object              listobj;
+        Object listobj;
         for (int i = 0; i < table.getNumberOfRows(); i++) {
             row = table.getRow(i);
             cells = row.getTableCells();
@@ -279,7 +335,7 @@ public class ParseWord07 {
         // 第二步解析页眉,页脚
         parseHeaderAndFoot(doc, map);
         // 第三步解析所有表格
-        XWPFTable           table;
+        XWPFTable table;
         Iterator<XWPFTable> itTable = doc.getTablesIterator();
         while (itTable.hasNext()) {
             table = itTable.next();

@@ -54,6 +54,7 @@
         <commons-lang.version>3.2.1</commons-lang.version>
         <slf4j.version>1.6.1</slf4j.version>
         <spring.version>5.1.7.RELEASE</spring.version>
+        <hutool.version>5.8.12</hutool.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -229,6 +230,11 @@
                 <groupId>cn.afterturn</groupId>
                 <artifactId>easypoi-wps</artifactId>
                 <version>${sub.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.hutool</groupId>
+                <artifactId>hutool-core</artifactId>
+                <version>${hutool.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
