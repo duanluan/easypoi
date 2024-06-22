@@ -76,6 +76,36 @@ public class ExcelBuilder {
         return eb;
     }
 
+    public static ExcelBuilder create(Workbook workbook) {
+        ExcelBuilder eb = new ExcelBuilder();
+        eb.workbook = workbook;
+        eb.sheet = eb.workbook.createSheet();
+
+        eb.centerStyle = eb.workbook.createCellStyle();
+        eb.centerStyle.setAlignment(HorizontalAlignment.CENTER);
+        eb.centerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+        return eb;
+    }
+
+    public static ExcelBuilder create(Workbook workbook,Sheet sheet) {
+        ExcelBuilder eb = new ExcelBuilder();
+        eb.workbook = workbook;
+        eb.sheet = sheet;
+
+        eb.centerStyle = eb.workbook.createCellStyle();
+        eb.centerStyle.setAlignment(HorizontalAlignment.CENTER);
+        eb.centerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+        return eb;
+    }
+
+    public static ExcelBuilder create(Workbook workbook,Sheet sheet,CellStyle centerStyle) {
+        ExcelBuilder eb = new ExcelBuilder();
+        eb.workbook = workbook;
+        eb.sheet = sheet;
+        eb.centerStyle = centerStyle;
+        return eb;
+    }
+
     public void write(String path) {
         FileOutputStream fos = null;
         try {
