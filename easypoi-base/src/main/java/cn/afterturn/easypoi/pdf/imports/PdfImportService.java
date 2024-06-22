@@ -37,7 +37,7 @@ public class PdfImportService extends ImportBaseService {
 
     private static Logger LOGGER = LoggerFactory.getLogger(PdfImportService.class);
     private PDDocument document;
-    private ExtractionAlgorithm algorithm =  new SpreadsheetExtractionAlgorithm();
+    private ExtractionAlgorithm algorithm = new SpreadsheetExtractionAlgorithm();
 
     /**
      * Excel 导入 field 字段类型 Integer,Long,Double,Date,String,Boolean
@@ -113,10 +113,15 @@ public class PdfImportService extends ImportBaseService {
         Map<Integer, String> titlemap = null;
         while (pi.hasNext()) {
             Page page = pi.next();
-            if (pageNum++ < 1) {
-                // 第一页获取一下表头
-                List<Table> tables = (List<Table>) algorithm.extract(page);
-                for (Table table : tables) {
+            List<Table> tables = (List<Table>) algorithm.extract(page);
+            int startTable = params.getStartTable();
+            if (params.getStartTable() >= tables.size()) {
+                startTable = tables.size() - 1;
+            }
+            for (int i = startTable; i < tables.size(); i++) {
+                Table table = tables.get(i);
+                if (pageNum++ < 1) {
+                    // 第一页获取一下表头
                     List<List<RectangularTextContainer>> rows = table.getRows();
                     if (rows.size() <= params.getHeadRows()) {
                         throw new RuntimeException("标题行不正确");
@@ -142,7 +147,7 @@ public class PdfImportService extends ImportBaseService {
                         for (int k = 0; k < row.size(); k++) {
                             RectangularTextContainer cell = row.get(k);
                             String cellText;
-                            if (params.getCellHandler() != null){
+                            if (params.getCellHandler() != null) {
                                 cellText = params.getCellHandler().getValue(cell);
                             } else {
                                 cellText = cell.getText();
@@ -156,10 +161,7 @@ public class PdfImportService extends ImportBaseService {
                         result.add(object);
                         rowNum++;
                     }
-                }
-            } else {
-                List<Table> tables = (List<Table>) algorithm.extract(page);
-                for (Table table : tables) {
+                } else {
                     List<List<RectangularTextContainer>> rows = table.getRows();
                     for (List<RectangularTextContainer> row : rows) {
                         Object object = PoiPublicUtil.createObject(pojoClass, "");
@@ -177,6 +179,7 @@ public class PdfImportService extends ImportBaseService {
                     }
                 }
             }
+
         }
         return result;
     }

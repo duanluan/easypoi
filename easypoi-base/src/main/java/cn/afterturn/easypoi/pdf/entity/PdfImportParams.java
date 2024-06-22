@@ -7,6 +7,8 @@ import lombok.Data;
 
 @Data
 public class PdfImportParams extends ImportParams {
-    
+
     private IPdfCellHandler cellHandler;
+
+    private int startTable = 0;
 }
