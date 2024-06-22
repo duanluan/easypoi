@@ -411,6 +411,8 @@ public final class ExcelExportOfTemplateUtil extends BaseExportService {
                                boolean colForeach) throws Exception {
         if (sheet.getWorkbook() instanceof XSSFWorkbook) {
             super.type = ExcelType.XSSF;
+        }else{
+            super.type = ExcelType.HSSF;
         }
         deleteCell(sheet, map);
         mergedRegionHelper = new MergedRegionHelper(sheet);
