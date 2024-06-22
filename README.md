@@ -19,7 +19,7 @@ easypoi功能如同名字easy,主打的功能就是容易,让一个没见接触�
 
 **为了全职持续开源，需要付费获取文档账户，添加企业微信获取技术支持**
 
-![微信](http://www.wupaas.com/open/img/zhaosuo.png)
+![技术支持](zhichi.png)
 
 版本介绍
 
