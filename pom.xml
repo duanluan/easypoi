@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>cn.afterturn</groupId>
     <artifactId>easypoi</artifactId>
-    <version>4.5.0</version>
+    <version>5.0</version>
     <packaging>pom</packaging>
     <name>easypoi</name>
     <modules>
@@ -11,7 +11,6 @@
         <module>easypoi-web</module>
         <module>easypoi-annotation</module>
         <module>easypoi-wps</module>
-        <module>easypoi-spring-boot-starter</module>
     </modules>
 
     <url>http://www.wupaas.com/</url>
@@ -35,10 +34,6 @@
             <name>JueYue</name>
             <email>wuyundev@163.com</email>
         </developer>
-        <developer>
-            <name>魔幻之翼</name>
-            <email>xf.key@163.com</email>
-        </developer>
     </developers>
 
     <organization>
@@ -47,7 +42,7 @@
     </organization>
 
     <properties>
-        <sub.version>4.5.0</sub.version>
+        <sub.version>5.0</sub.version>
         <poi.version>4.1.1</poi.version>
         <xerces.version>2.9.1</xerces.version>
         <guava.version>16.0.1</guava.version>
@@ -125,14 +120,6 @@
                 <artifactId>slf4j-api</artifactId>
                 <version>${slf4j.version}</version>
             </dependency>
-            <dependency>
-                <groupId>org.slf4j</groupId>
-                <artifactId>slf4j-log4j12</artifactId>
-                <version>${slf4j.version}</version>
-                <scope>provided</scope>
-            </dependency>
-
-
             <!--spring -->
             <dependency>
                 <groupId>org.springframework</groupId>
@@ -272,20 +259,20 @@
                     <encoding>UTF-8</encoding>
                 </configuration>
             </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-gpg-plugin</artifactId>
-                <version>1.5</version>
-                <executions>
-                    <execution>
-                        <id>oss-release</id>
-                        <phase>verify</phase>
-                        <goals>
-                            <goal>sign</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
+<!--            <plugin>-->
+<!--                <groupId>org.apache.maven.plugins</groupId>-->
+<!--                <artifactId>maven-gpg-plugin</artifactId>-->
+<!--                <version>1.5</version>-->
+<!--                <executions>-->
+<!--                    <execution>-->
+<!--                        <id>oss-release</id>-->
+<!--                        <phase>verify</phase>-->
+<!--                        <goals>-->
+<!--                            <goal>sign</goal>-->
+<!--                        </goals>-->
+<!--                    </execution>-->
+<!--                </executions>-->
+<!--            </plugin>-->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-source-plugin</artifactId>
