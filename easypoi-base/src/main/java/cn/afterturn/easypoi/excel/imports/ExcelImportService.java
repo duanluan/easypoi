@@ -679,7 +679,10 @@ public class ExcelImportService extends ImportBaseService {
         byte[] data     = image.getData();
         String fileName = "pic" + Math.round(Math.random() * 100000000000L);
         fileName += "." + PoiPublicUtil.getFileExtendName(data);
-        if (excelParams.get(titleString).getSaveType() == 1) {
+        if (params.getPoiFileHandler() != null){
+            setValues(excelParams.get(titleString), object,
+                    params.getPoiFileHandler().saveImgFile(fileName, data, object));
+        } else if (excelParams.get(titleString).getSaveType() == 1) {
             String path     = getSaveUrl(excelParams.get(titleString), object);
             File   savefile = new File(path);
             if (!savefile.exists()) {

@@ -16,6 +16,7 @@
 package cn.afterturn.easypoi.excel.entity;
 
 import cn.afterturn.easypoi.handler.inter.IExcelVerifyHandler;
+import cn.afterturn.easypoi.handler.inter.IPoiFileHandler;
 import lombok.Data;
 
 /**
@@ -81,6 +82,10 @@ public class ImportParams extends ExcelBaseParams {
      * 校验处理接口
      */
     private IExcelVerifyHandler verifyHandler;
+    /**
+     * 文件保存处理接口
+     */
+    private IPoiFileHandler     poiFileHandler;
     /**
      * 保存上传的Excel目录,默认是 如 TestEntity这个类保存路径就是
      * upload/excelUpload/Test/yyyyMMddHHmss_***** 保存名称上传时间_五位随机数
