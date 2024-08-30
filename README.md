@@ -23,13 +23,13 @@ easypoi功能如同名字easy,主打的功能就是容易,让一个没见接触�
 
 版本介绍
 
-[history.md](https://gitee.com/lemur/easypoi/blob/master/history.md)
+[history.md](https://gitee.com/wupaas/easypoi/blob/master/history.md)
 
 基础示例
 
-[basedemo.md](https://gitee.com/lemur/easypoi/blob/master/basedemo.md)
+[basedemo.md](https://gitee.com/wupaas/easypoi/blob/master/basedemo.md)
 
-[测试项目](http://git.oschina.net/lemur/easypoi-test): http://git.oschina.net/lemur/easypoi-test
+[测试项目](http://git.oschina.net/wupaas/easypoi-test): http://git.oschina.net/lemur/easypoi-test
 
 ---------------------------
 EasyPoi的主要特点
