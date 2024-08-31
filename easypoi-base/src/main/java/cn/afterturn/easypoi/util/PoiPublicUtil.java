@@ -89,11 +89,9 @@ public final class PoiPublicUtil {
                 }
                 if (isCollection(field.getType())) {
                     ExcelCollection collection = field.getAnnotation(ExcelCollection.class);
-                    PoiReflectorUtil.fromCache(clazz).setValue(obj, field.getName(),
-                            collection.type().newInstance());
+                    PoiReflectorUtil.fromCache(clazz).setValue(obj, field.getName(), collection.type().newInstance());
                 } else if (!isJavaClass(field) && !field.getType().isEnum()) {
-                    PoiReflectorUtil.fromCache(clazz).setValue(obj, field.getName(),
-                            createObject(field.getType(), targetId));
+                    PoiReflectorUtil.fromCache(clazz).setValue(obj, field.getName(), createObject(field.getType(), targetId));
                 }
             }
 
@@ -113,7 +111,7 @@ public final class PoiPublicUtil {
      */
     public static Field[] getClassFields(Class<?> clazz) {
         List<Field> list = new ArrayList<Field>();
-        Field[]     fields;
+        Field[] fields;
         do {
             fields = clazz.getDeclaredFields();
             for (int i = 0; i < fields.length; i++) {
@@ -130,12 +128,9 @@ public final class PoiPublicUtil {
      */
     public static String getFileExtendName(byte[] photoByte) {
         String strFileExtendName = "JPG";
-        if ((photoByte[0] == 71) && (photoByte[1] == 73) && (photoByte[2] == 70)
-                && (photoByte[3] == 56) && ((photoByte[4] == 55) || (photoByte[4] == 57))
-                && (photoByte[5] == 97)) {
+        if ((photoByte[0] == 71) && (photoByte[1] == 73) && (photoByte[2] == 70) && (photoByte[3] == 56) && ((photoByte[4] == 55) || (photoByte[4] == 57)) && (photoByte[5] == 97)) {
             strFileExtendName = "GIF";
-        } else if ((photoByte[6] == 74) && (photoByte[7] == 70) && (photoByte[8] == 73)
-                && (photoByte[9] == 70)) {
+        } else if ((photoByte[6] == 74) && (photoByte[7] == 70) && (photoByte[8] == 73) && (photoByte[9] == 70)) {
             strFileExtendName = "JPG";
         } else if ((photoByte[0] == 66) && (photoByte[1] == 77)) {
             strFileExtendName = "BMP";
@@ -169,19 +164,17 @@ public final class PoiPublicUtil {
      * @param workbook 工作簿对象
      * @return Map key:图片单元格索引（1_1）String，value:图片流PictureData
      */
-    public static Map<String, PictureData> getSheetPictrues03(HSSFSheet sheet,
-                                                              HSSFWorkbook workbook) {
+    public static Map<String, PictureData> getSheetPictrues03(HSSFSheet sheet, HSSFWorkbook workbook) {
         Map<String, PictureData> sheetIndexPicMap = new HashMap<String, PictureData>();
-        List<HSSFPictureData>    pictures         = workbook.getAllPictures();
+        List<HSSFPictureData> pictures = workbook.getAllPictures();
         if (!pictures.isEmpty()) {
             for (HSSFShape shape : sheet.getDrawingPatriarch().getChildren()) {
                 HSSFClientAnchor anchor = (HSSFClientAnchor) shape.getAnchor();
                 if (shape instanceof HSSFPicture) {
-                    HSSFPicture     pic          = (HSSFPicture) shape;
-                    int             pictureIndex = pic.getPictureIndex() - 1;
-                    HSSFPictureData picData      = pictures.get(pictureIndex);
-                    String picIndex = String.valueOf(anchor.getRow1()) + "_"
-                            + String.valueOf(anchor.getCol1());
+                    HSSFPicture pic = (HSSFPicture) shape;
+                    int pictureIndex = pic.getPictureIndex() - 1;
+                    HSSFPictureData picData = pictures.get(pictureIndex);
+                    String picIndex = String.valueOf(anchor.getRow1()) + "_" + String.valueOf(anchor.getCol1());
                     sheetIndexPicMap.put(picIndex, picData);
                 }
             }
@@ -198,19 +191,18 @@ public final class PoiPublicUtil {
      * @param workbook 工作簿对象
      * @return Map key:图片单元格索引（1_1）String，value:图片流PictureData
      */
-    public static Map<String, PictureData> getSheetPictrues07(XSSFSheet sheet,
-                                                              XSSFWorkbook workbook) {
+    public static Map<String, PictureData> getSheetPictrues07(XSSFSheet sheet, XSSFWorkbook workbook) {
         Map<String, PictureData> sheetIndexPicMap = new HashMap<String, PictureData>();
         for (POIXMLDocumentPart dr : sheet.getRelations()) {
             if (dr instanceof XSSFDrawing) {
-                XSSFDrawing     drawing = (XSSFDrawing) dr;
-                List<XSSFShape> shapes  = drawing.getShapes();
+                XSSFDrawing drawing = (XSSFDrawing) dr;
+                List<XSSFShape> shapes = drawing.getShapes();
                 for (XSSFShape shape : shapes) {
                     if (shape instanceof XSSFPicture) {
-                        XSSFPicture      pic      = (XSSFPicture) shape;
-                        XSSFClientAnchor anchor   = pic.getPreferredSize();
-                        CTMarker         ctMarker = anchor.getFrom();
-                        String           picIndex = ctMarker.getRow() + "_" + ctMarker.getCol();
+                        XSSFPicture pic = (XSSFPicture) shape;
+                        XSSFClientAnchor anchor = pic.getPreferredSize();
+                        CTMarker ctMarker = anchor.getFrom();
+                        String picIndex = ctMarker.getRow() + "_" + ctMarker.getCol();
                         sheetIndexPicMap.put(picIndex, pic.getPictureData());
                     }
                 }
@@ -236,16 +228,11 @@ public final class PoiPublicUtil {
      * @return
      */
     public static boolean isJavaClass(Field field) {
-        Class<?> fieldType   = field.getType();
-        boolean  isBaseClass = false;
+        Class<?> fieldType = field.getType();
+        boolean isBaseClass = false;
         if (fieldType.isArray()) {
             isBaseClass = false;
-        } else if (fieldType.isPrimitive() || fieldType.getPackage() == null
-                || "java.lang".equals(fieldType.getPackage().getName())
-                || "java.math".equals(fieldType.getPackage().getName())
-                || "java.sql".equals(fieldType.getPackage().getName())
-                || "java.time".equals(fieldType.getPackage().getName())
-                || "java.util".equals(fieldType.getPackage().getName())) {
+        } else if (fieldType.isPrimitive() || fieldType.getPackage() == null || "java.lang".equals(fieldType.getPackage().getName()) || "java.math".equals(fieldType.getPackage().getName()) || "java.sql".equals(fieldType.getPackage().getName()) || "java.time".equals(fieldType.getPackage().getName()) || "java.util".equals(fieldType.getPackage().getName())) {
             isBaseClass = true;
         }
         return isBaseClass;
@@ -259,25 +246,15 @@ public final class PoiPublicUtil {
      * @param targetId
      * @return
      */
-    public static boolean isNotUserExcelUserThis(List<String> exclusionsList, Field field,
-                                                 String targetId) {
+    public static boolean isNotUserExcelUserThis(List<String> exclusionsList, Field field, String targetId) {
         boolean boo = true;
         if (field.getAnnotation(ExcelIgnore.class) != null) {
             boo = true;
-        } else if (boo && field.getAnnotation(ExcelCollection.class) != null
-                && isUseInThis(field.getAnnotation(ExcelCollection.class).name(), targetId)
-                && (exclusionsList == null || !exclusionsList
-                .contains(field.getAnnotation(ExcelCollection.class).name()))) {
+        } else if (boo && field.getAnnotation(ExcelCollection.class) != null && isUseInThis(field.getAnnotation(ExcelCollection.class).name(), targetId) && (exclusionsList == null || !exclusionsList.contains(field.getAnnotation(ExcelCollection.class).name()))) {
             boo = false;
-        } else if (boo && field.getAnnotation(Excel.class) != null
-                && isUseInThis(field.getAnnotation(Excel.class).name(), targetId)
-                && (exclusionsList == null
-                || !exclusionsList.contains(field.getAnnotation(Excel.class).name()))) {
+        } else if (boo && field.getAnnotation(Excel.class) != null && isUseInThis(field.getAnnotation(Excel.class).name(), targetId) && (exclusionsList == null || !exclusionsList.contains(field.getAnnotation(Excel.class).name()))) {
             boo = false;
-        } else if (boo && field.getAnnotation(ExcelEntity.class) != null
-                && isUseInThis(field.getAnnotation(ExcelEntity.class).name(), targetId)
-                && (exclusionsList == null || !exclusionsList
-                .contains(field.getAnnotation(ExcelEntity.class).name()))) {
+        } else if (boo && field.getAnnotation(ExcelEntity.class) != null && isUseInThis(field.getAnnotation(ExcelEntity.class).name(), targetId) && (exclusionsList == null || !exclusionsList.contains(field.getAnnotation(ExcelEntity.class).name()))) {
             boo = false;
         }
         return boo;
@@ -291,8 +268,7 @@ public final class PoiPublicUtil {
      * @return
      */
     private static boolean isUseInThis(String exportName, String targetId) {
-        return targetId == null || "".equals(exportName) || exportName.indexOf("_") < 0
-                || exportName.indexOf(targetId) != -1;
+        return targetId == null || "".equals(exportName) || exportName.indexOf("_") < 0 || exportName.indexOf(targetId) != -1;
     }
 
     private static Integer getImageType(String type) {
@@ -322,13 +298,13 @@ public final class PoiPublicUtil {
      */
     public static Object[] getIsAndType(ImageEntity entity) throws Exception {
         Object[] result = new Object[2];
-        String   type;
+        String type;
         if (entity.getType().equals(ImageEntity.URL)) {
             result[0] = ImageCache.getImage(entity.getUrl());
         } else {
             result[0] = entity.getData();
         }
-        type = PoiPublicUtil.getFileExtendName((byte[])result[0]);
+        type = PoiPublicUtil.getFileExtendName((byte[]) result[0]);
         result[1] = getImageType(type);
         return result;
     }
@@ -359,8 +335,7 @@ public final class PoiPublicUtil {
      * @author JueYue
      * 2013-11-16
      */
-    public static Object getRealValue(String currentText,
-                                      Map<String, Object> map) throws Exception {
+    public static Object getRealValue(String currentText, Map<String, Object> map) throws Exception {
         String params = "";
         while (currentText.indexOf(START_STR) != -1) {
             params = currentText.substring(currentText.indexOf(START_STR) + 2, currentText.indexOf(END_STR));
@@ -387,19 +362,18 @@ public final class PoiPublicUtil {
      * @throws Exception
      */
     @SuppressWarnings("rawtypes")
-    public static Object getValueDoWhile(Object object, String[] paramsArr,
-                                         int index) throws Exception {
+    public static Object getValueDoWhile(Object object, String[] paramsArr, int index) throws Exception {
         String params = paramsArr[index];
         boolean isGetArrayVal = false;
         int arrayIdx = -1;
-        if(params.indexOf("[") > -1 && params.indexOf("]") > -1){
+        if (params.indexOf("[") > -1 && params.indexOf("]") > -1) {
             isGetArrayVal = true;
             // 获取索引长度
             int startIdx = params.indexOf("[");
             int endIdx = params.indexOf("]");
             String idxStr = params.substring(startIdx + 1, endIdx);
             arrayIdx = Integer.valueOf(idxStr.trim()).intValue();
-            params = params.substring(0,startIdx);
+            params = params.substring(0, startIdx);
         }
         if (object == null) {
             return "";
@@ -410,14 +384,13 @@ public final class PoiPublicUtil {
         if (object instanceof Map) {
             object = ((Map) object).get(params);
         } else {
-            object = PoiReflectorUtil.fromCache(object.getClass()).getValue(object,
-                    params);
+            object = PoiReflectorUtil.fromCache(object.getClass()).getValue(object, params);
         }
-        if(isGetArrayVal && null != object){
+        if (isGetArrayVal && null != object) {
             // 如果是获取列表中的某一个值，则取值
-            if(object instanceof List){
+            if (object instanceof List) {
                 List list = (List) object;
-                if(arrayIdx < 0 || arrayIdx >= list.size()){
+                if (arrayIdx < 0 || arrayIdx >= list.size()) {
                     object = null;
                 } else {
                     object = ((List) object).get(arrayIdx);
@@ -428,8 +401,7 @@ public final class PoiPublicUtil {
         if (object instanceof Collection) {
             return object;
         }
-        return (index == paramsArr.length - 1) ? (object == null ? "" : object)
-                : getValueDoWhile(object, paramsArr, ++index);
+        return (index == paramsArr.length - 1) ? (object == null ? "" : object) : getValueDoWhile(object, paramsArr, ++index);
     }
 
     /**
@@ -520,9 +492,9 @@ public final class PoiPublicUtil {
      * @return
      */
     public static String getElStr(String str, String key) {
-        int keyIndex   = str.indexOf(key);
+        int keyIndex = str.indexOf(key);
         int startIndex = (str.substring(0, keyIndex)).lastIndexOf(START_STR);
-        int endIndex   = str.indexOf(END_STR, keyIndex) + 2;
+        int endIndex = str.indexOf(END_STR, keyIndex) + 2;
         return str.substring(startIndex, endIndex);
     }
 
@@ -608,16 +580,16 @@ public final class PoiPublicUtil {
         if (tmpP.getBorderBetween() != null) {
             cellP.setBorderBetween(tmpP.getBorderBetween());
         }
-        if (tmpP.getBorderBottom() != null){
+        if (tmpP.getBorderBottom() != null) {
             cellP.setBorderBottom(tmpP.getBorderBottom());
         }
-        if (tmpP.getBorderLeft() != null){
+        if (tmpP.getBorderLeft() != null) {
             cellP.setBorderLeft(tmpP.getBorderLeft());
         }
-        if (tmpP.getBorderRight() != null){
+        if (tmpP.getBorderRight() != null) {
             cellP.setBorderRight(tmpP.getBorderRight());
         }
-        if (tmpP.getBorderTop() != null){
+        if (tmpP.getBorderTop() != null) {
             cellP.setBorderTop(tmpP.getBorderTop());
         }
         cellP.setPageBreak(tmpP.isPageBreak());
@@ -685,5 +657,27 @@ public final class PoiPublicUtil {
                 }
             }
         }
+    }
+
+
+    public static List<String> autoSplit(String content) {
+        String[] contentArr = content.split("\r\n");
+        List<String> list = new ArrayList<>();
+        list.addAll(Arrays.asList(contentArr));
+        for (int i = list.size() - 1; i >= 0; i--) {
+            String[] arr = list.get(i).split("\n");
+            if (arr.length > 1) {
+                list.remove(i);
+                list.addAll(i, Arrays.asList(arr));
+            }
+        }
+        for (int i = list.size() - 1; i >= 0; i--) {
+            String[] arr = list.get(i).split("\r");
+            if (arr.length > 1) {
+                list.remove(i);
+                list.addAll(i, Arrays.asList(arr));
+            }
+        }
+        return list;
     }
 }
