@@ -4,12 +4,12 @@ import cn.hutool.http.HttpUtil;
 import cn.hutool.json.JSON;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
-import com.google.common.collect.Maps;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -40,7 +40,7 @@ public interface IEasyPoiWpsConvertService  extends IEasyPoiWpsService {
     default boolean fileConvert(String taskId , String srcUri , String fileName , String exportType, String callback) throws Exception {
         String headerDate = EasyPoiWpsUtil.getGMTDate();
         //请求参数
-        Map<String, Object> param = Maps.newLinkedHashMap(); //注，使用newLinkedHashMap可让顺序一致，调用API时参数顺序与参与签名时顺序一致。
+        Map<String, Object> param = new LinkedHashMap<>(); //注，使用newLinkedHashMap可让顺序一致，调用API时参数顺序与参与签名时顺序一致。
         param.put("SrcUri", srcUri);
         param.put("FileName", fileName);
         param.put("ExportType", exportType);
@@ -60,7 +60,7 @@ public interface IEasyPoiWpsConvertService  extends IEasyPoiWpsService {
         String signature = EasyPoiWpsUtil.getSignature("POST" , CONVERT_API , contentMd5 , headerDate, "application/json",getAppSecret()) ;//签名url的参数不带请求参数
         String authorization =  "WPS " + getAppId() + ":" + signature ;
         //header参数
-        Map<String, String> headers = Maps.newLinkedHashMap();
+        Map<String, String> headers = new LinkedHashMap<>();
         headers.put(HttpHeaders.CONTENT_TYPE ,"application/json" ) ;
         headers.put(HttpHeaders.DATE , headerDate) ;
         headers.put("Content-MD5" , contentMd5) ;//文档上是 "Content-Md5"
@@ -90,7 +90,7 @@ public interface IEasyPoiWpsConvertService  extends IEasyPoiWpsService {
         String signature = EasyPoiWpsUtil.getSignature("GET" , url , contentMd5 , headerDate,"application/json",getAppSecret()) ;//签名url的参数带请求参数
         String authorization =  "WPS " + getAppId() + ":" + signature ;
         //header参数
-        Map<String, String> headers = Maps.newLinkedHashMap();
+        Map<String, String> headers = new LinkedHashMap<>();
         headers.put(HttpHeaders.CONTENT_TYPE ,"application/json" ) ;
         headers.put(HttpHeaders.DATE , headerDate) ;
         headers.put("Content-MD5" , contentMd5) ;//文档上是 "Content-Md5"

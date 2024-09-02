@@ -3,6 +3,7 @@ package cn.afterturn.easypoi.excel.html.helper;
 import java.util.HashMap;
 import java.util.Map;
 
+import cn.hutool.core.util.XmlUtil;
 import org.apache.poi.hssf.usermodel.HSSFRichTextString;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.Cell;
@@ -13,7 +14,6 @@ import org.apache.poi.xssf.usermodel.XSSFFont;
 import org.apache.poi.xssf.usermodel.XSSFRichTextString;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
-import com.google.common.xml.XmlEscapers;
 
 /**
  * Cell值帮助类
@@ -64,7 +64,7 @@ public class CellValueHelper {
             return cell.getStringCellValue();
         } else if (CellType.STRING == cell.getCellType()) {
             if (cell.getRichStringCellValue().numFormattingRuns() == 0) {
-                return XmlEscapers.xmlContentEscaper().escape(cell.getStringCellValue());
+                return XmlUtil.escape(cell.getStringCellValue());
             } else if (is07) {
                 return getXSSFRichString((XSSFRichTextString) cell.getRichStringCellValue());
             } else {
@@ -93,11 +93,9 @@ public class CellValueHelper {
             sb.append("'>");
             currentIndex = rich.getIndexOfFormattingRun(i);
             if (i < nums - 1) {
-                sb.append(XmlEscapers.xmlContentEscaper()
-                    .escape(text.substring(currentIndex, rich.getIndexOfFormattingRun(i + 1))));
+                sb.append(XmlUtil.escape(text.substring(currentIndex, rich.getIndexOfFormattingRun(i + 1))));
             } else {
-                sb.append(XmlEscapers.xmlContentEscaper()
-                    .escape(text.substring(currentIndex, text.length())));
+                sb.append(XmlUtil.escape(text.substring(currentIndex, text.length())));
             }
             sb.append("</span>");
         }
@@ -127,7 +125,7 @@ public class CellValueHelper {
             currentIndex = rich.getIndexOfFormattingRun(i) == -1 ? text.length()
                 : rich.getIndexOfFormattingRun(i);
             sb.append(
-                XmlEscapers.xmlContentEscaper().escape(text.substring(lastIndex, currentIndex)));
+                    XmlUtil.escape(text.substring(lastIndex, currentIndex)));
             sb.append("</span>");
             lastIndex = currentIndex;
         }

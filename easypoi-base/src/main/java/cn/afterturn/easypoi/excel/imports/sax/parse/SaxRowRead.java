@@ -26,7 +26,6 @@ import cn.afterturn.easypoi.exception.excel.ExcelImportException;
 import cn.afterturn.easypoi.handler.inter.IReadHandler;
 import cn.afterturn.easypoi.util.PoiPublicUtil;
 import cn.afterturn.easypoi.util.PoiReflectorUtil;
-import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

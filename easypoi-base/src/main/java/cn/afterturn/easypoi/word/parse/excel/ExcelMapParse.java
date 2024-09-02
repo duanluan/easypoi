@@ -17,13 +17,13 @@ import cn.afterturn.easypoi.entity.ImageEntity;
 import cn.afterturn.easypoi.excel.entity.params.ExcelForEachParams;
 import cn.afterturn.easypoi.util.PoiPublicUtil;
 import cn.afterturn.easypoi.word.entity.MyXWPFDocument;
-import com.google.common.collect.Maps;
 import org.apache.poi.xwpf.usermodel.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -155,7 +155,7 @@ public final class ExcelMapParse {
         List<XWPFTableCell> tempCellList = new ArrayList<>();
         tempCellList.addAll(table.getRow(index).getTableCells());
         int                 cellIndex = 0;
-        Map<String, Object> tempMap   = Maps.newHashMap();
+        Map<String, Object> tempMap   = new HashMap<>();
         LOGGER.debug("start for each data list :{}", list.size());
         for (Object obj : list) {
             currentRow = isCreate ? table.insertNewTableRow(index++) : table.getRow(index++);
