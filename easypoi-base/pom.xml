@@ -50,26 +50,6 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- PDF -->
-        <!-- 导入table 基于pdfbox的简化组件 -->
-        <dependency>
-            <groupId>technology.tabula</groupId>
-            <artifactId>tabula</artifactId>
-            <optional>true</optional>
-            <exclusions>
-                <exclusion>
-                    <artifactId>slf4j-simple</artifactId>
-                    <groupId>org.slf4j</groupId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <!-- 导出table 基于pdfbox的简化组件 -->
-        <dependency>
-            <groupId>com.github.vandeseer</groupId>
-            <artifactId>easytable</artifactId>
-            <optional>true</optional>
-        </dependency>
-
         <!-- Excel -->
         <dependency>
             <groupId>org.jsoup</groupId>
