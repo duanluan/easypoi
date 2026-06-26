@@ -275,9 +275,10 @@ public final class ExcelExportOfTemplateUtil extends BaseExportService {
                     }
                     sheetIndex++;
                 }
-            }
+        }
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
+            this.closeWorkbook(wb);
             return null;
         }
         return wb;
@@ -309,9 +310,10 @@ public final class ExcelExportOfTemplateUtil extends BaseExportService {
                 if (params.isReadonly()) {
                     wb.getSheetAt(i).protectSheet(UUID.randomUUID().toString());
                 }
-            }
+        }
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
+            this.closeWorkbook(wb);
             return null;
         }
         return wb;
@@ -324,11 +326,13 @@ public final class ExcelExportOfTemplateUtil extends BaseExportService {
             throw new ExcelExportException(ExcelExportEnum.PARAMETER_ERROR);
         }
         Workbook wb = null;
+        boolean closeWorkbookOnError = true;
         // step 2. 判断模板的Excel类型,解析模板
         try {
             this.templateParams = params;
             if (params.getTemplateWb() != null) {
                 wb = params.getTemplateWb();
+                closeWorkbookOnError = false;
             } else {
                 wb = getCloneWorkBook();
             }
@@ -361,12 +365,24 @@ public final class ExcelExportOfTemplateUtil extends BaseExportService {
                     needHandlerList = Arrays.asList(dataHandler.getNeedHandlerFields());
                 }
                 addDataToSheet(pojoClass, dataSet, wb.getSheetAt(params.getDataSheetNum()), wb);
-            }
+        }
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
+            if (closeWorkbookOnError) {
+                this.closeWorkbook(wb);
+            }
             return null;
         }
         return wb;
+    }
+
+    private void closeWorkbook(Workbook wb) {
+        if (wb != null) {
+            try {
+                wb.close();
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     /**

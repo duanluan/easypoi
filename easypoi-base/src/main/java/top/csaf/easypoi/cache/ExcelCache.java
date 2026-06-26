@@ -38,10 +38,8 @@ public final class ExcelCache {
     private static final Logger LOGGER = LoggerFactory.getLogger(ExcelCache.class);
 
     public static Workbook getWorkbook(String url, Integer[] sheetNums, boolean needAll) {
-        InputStream is = null;
         List<Integer> sheetList = Arrays.asList(sheetNums);
-        try {
-            is = POICacheManager.getFile(url);
+        try (InputStream is = POICacheManager.getFile(url)) {
             Workbook wb = WorkbookFactory.create(is);
             // 删除其他的sheet
             if (!needAll) {
@@ -54,12 +52,6 @@ public final class ExcelCache {
             return wb;
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
-        } finally {
-            try {
-                is.close();
-            } catch (Exception e) {
-                LOGGER.error(e.getMessage(), e);
-            }
         }
         return null;
     }

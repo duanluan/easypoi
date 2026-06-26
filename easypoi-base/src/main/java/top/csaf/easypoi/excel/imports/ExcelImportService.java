@@ -418,6 +418,8 @@ public class ExcelImportService extends ImportBaseService {
         List<T>               result = new ArrayList<T>();
         ByteArrayOutputStream baos   = new ByteArrayOutputStream();
         ExcelImportResult     importResult;
+        Workbook              book            = null;
+        boolean               closeBookOnExit = true;
         try {
             byte[] buffer = new byte[1024];
             int    len;
@@ -426,11 +428,12 @@ public class ExcelImportService extends ImportBaseService {
             }
             baos.flush();
 
-            InputStream userIs = new ByteArrayInputStream(baos.toByteArray());
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("Excel clone success");
             }
-            Workbook book = WorkbookFactory.create(userIs);
+            try (InputStream userIs = new ByteArrayInputStream(baos.toByteArray())) {
+                book = WorkbookFactory.create(userIs);
+            }
 
             boolean isXSSFWorkbook = !(book instanceof HSSFWorkbook);
             if (LOGGER.isDebugEnabled()) {
@@ -504,8 +507,10 @@ public class ExcelImportService extends ImportBaseService {
                         Workbook successBook = WorkbookFactory.create(successIs);
                         importResult.setWorkbook(removeSuperfluousRows(successBook, failRow, params));
                         importResult.setFailWorkbook(removeSuperfluousRows(book, successRow, params));
+                        closeBookOnExit = false;
                     } else {
                         importResult.setWorkbook(book);
+                        closeBookOnExit = false;
                     }
                     importResult.setFailList(failCollection);
                     importResult.setVerifyFail(verifyFail);
@@ -516,6 +521,9 @@ public class ExcelImportService extends ImportBaseService {
                 }
             }
         } finally {
+            if (closeBookOnExit && book != null) {
+                book.close();
+            }
             IOUtils.closeQuietly(baos);
         }
 

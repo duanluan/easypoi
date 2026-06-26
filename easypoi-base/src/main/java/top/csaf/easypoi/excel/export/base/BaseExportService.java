@@ -228,11 +228,13 @@ public abstract class BaseExportService extends ExportCommonService {
         ClientAnchor anchor;
         if (type.equals(ExcelType.HSSF)) {
             // x range 0-1023 y range 0-255
-            anchor = new HSSFClientAnchor(10, 10, 1010, 245, (short) cell.getColumnIndex(), cell.getRow().getRowNum(), (short) (cell.getColumnIndex()),
-                    cell.getRow().getRowNum());
+            anchor = new HSSFClientAnchor(0, 0, 0, 0, (short) cell.getColumnIndex(),
+                    cell.getRow().getRowNum(), (short) (cell.getColumnIndex() + 1),
+                    cell.getRow().getRowNum() + 1);
         } else {
-            anchor = new XSSFClientAnchor(10 * Units.EMU_PER_POINT, 10 * Units.EMU_PER_POINT, 1010 * Units.EMU_PER_POINT, 245 * Units.EMU_PER_POINT, (short) cell.getColumnIndex(), cell.getRow().getRowNum(), (short) (cell.getColumnIndex()),
-                    cell.getRow().getRowNum());
+            anchor = new XSSFClientAnchor(0, 0, 0, 0, (short) cell.getColumnIndex(),
+                    cell.getRow().getRowNum(), (short) (cell.getColumnIndex() + 1),
+                    cell.getRow().getRowNum() + 1);
         }
         if (StringUtils.isNotEmpty(imagePath)) {
             data = ImageCache.getImage(imagePath);
@@ -254,11 +256,13 @@ public abstract class BaseExportService extends ExportCommonService {
         }
         ClientAnchor anchor;
         if (type.equals(ExcelType.HSSF)) {
-            anchor = new HSSFClientAnchor(10, 10, 1010, 245, (short) cell.getColumnIndex(), cell.getRow().getRowNum(), (short) (cell.getColumnIndex() + colspan - 1),
-                    cell.getRow().getRowNum() + rowspan - 1);
+            anchor = new HSSFClientAnchor(0, 0, 0, 0, (short) cell.getColumnIndex(),
+                    cell.getRow().getRowNum(), (short) (cell.getColumnIndex() + colspan),
+                    cell.getRow().getRowNum() + rowspan);
         } else {
-            anchor = new XSSFClientAnchor(10 * Units.EMU_PER_POINT, 10 * Units.EMU_PER_POINT, 1010 * Units.EMU_PER_POINT, 245 * Units.EMU_PER_POINT, (short) cell.getColumnIndex(), cell.getRow().getRowNum(), (short) (cell.getColumnIndex() + colspan - 1),
-                    cell.getRow().getRowNum() + rowspan - 1);
+            anchor = new XSSFClientAnchor(0, 0, 0, 0, (short) cell.getColumnIndex(),
+                    cell.getRow().getRowNum(), (short) (cell.getColumnIndex() + colspan),
+                    cell.getRow().getRowNum() + rowspan);
         }
         if (StringUtils.isNotEmpty(imagePath)) {
             data = ImageCache.getImage(imagePath);
