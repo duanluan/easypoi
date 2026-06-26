@@ -2,11 +2,12 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>cn.afterturn</groupId>
+        <groupId>top.csaf</groupId>
         <artifactId>easypoi</artifactId>
-        <version>5.0</version>
+        <version>4.5.0</version>
     </parent>
     <artifactId>easypoi-base</artifactId>
+    <name>${project.groupId}:${project.artifactId}</name>
     <dependencies>
         <!-- poi -->
         <dependency>
@@ -19,24 +20,12 @@
         </dependency>
         <dependency>
             <groupId>org.apache.poi</groupId>
-            <artifactId>poi-ooxml-schemas</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>xerces</groupId>
-                    <artifactId>xercesImpl</artifactId>
-                </exclusion>
-            </exclusions>
+            <artifactId>poi-ooxml-full</artifactId>
         </dependency>
         <!-- read excel by sax used -->
         <dependency>
             <groupId>xerces</groupId>
             <artifactId>xercesImpl</artifactId>
-            <optional>true</optional>
-        </dependency>
-        <!-- read word by sax used -->
-        <dependency>
-            <groupId>org.apache.poi</groupId>
-            <artifactId>poi-scratchpad</artifactId>
             <optional>true</optional>
         </dependency>
         <dependency>
@@ -83,19 +72,10 @@
             <artifactId>lombok</artifactId>
             <scope>provided</scope>
         </dependency>
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <scope>provided</scope>
-        </dependency>
 
         <dependency>
-            <groupId>cn.afterturn</groupId>
+            <groupId>top.csaf</groupId>
             <artifactId>easypoi-annotation</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.poi</groupId>
-            <artifactId>poi-ooxml</artifactId>
         </dependency>
         <dependency>
             <groupId>cn.hutool</groupId>

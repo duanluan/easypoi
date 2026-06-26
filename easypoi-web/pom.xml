@@ -2,11 +2,12 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<parent>
-		<groupId>cn.afterturn</groupId>
+		<groupId>top.csaf</groupId>
 		<artifactId>easypoi</artifactId>
-		<version>5.0</version>
+		<version>4.5.0</version>
 	</parent>
 	<artifactId>easypoi-web</artifactId>
+    <name>${project.groupId}:${project.artifactId}</name>
 	<dependencies>
 		<!--spring -->
 		<dependency>
@@ -37,12 +38,12 @@
 
 		<dependency>
 			<groupId>javax.servlet</groupId>
-			<artifactId>servlet-api</artifactId>
+			<artifactId>javax.servlet-api</artifactId>
 			<scope>provided</scope>
 		</dependency>
 
 		<dependency>
-			<groupId>cn.afterturn</groupId>
+			<groupId>top.csaf</groupId>
 			<artifactId>easypoi-base</artifactId>
 		</dependency>
 	</dependencies>

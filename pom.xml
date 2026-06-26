@@ -1,21 +1,22 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <groupId>cn.afterturn</groupId>
+    <groupId>top.csaf</groupId>
     <artifactId>easypoi</artifactId>
-    <version>5.0</version>
+    <version>4.5.0</version>
     <packaging>pom</packaging>
-    <name>easypoi</name>
+    <name>${project.groupId}:${project.artifactId}</name>
     <modules>
         <module>easypoi-base</module>
         <module>easypoi-web</module>
         <module>easypoi-annotation</module>
+        <module>easypoi-spring-boot-starter</module>
         <module>easypoi-wps</module>
         <module>easypoi-chart</module>
     </modules>
 
-    <url>http://www.wupaas.com/</url>
-    <description>office utils base poi</description>
+    <url>https://github.com/duanluan/easypoi</url>
+    <description>Office document import and export toolkit based on Apache POI.</description>
 
     <licenses>
         <license>
@@ -25,31 +26,41 @@
     </licenses>
 
     <scm>
-        <connection>https://gitee.com/lemur/easypoi.git</connection>
-        <developerConnection>https://gitee.com/lemur/easypoi.git</developerConnection>
-        <url>https://gitee.com/lemur/easypoi.git</url>
+        <connection>scm:git:https://github.com/duanluan/easypoi.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/duanluan/easypoi.git</developerConnection>
+        <url>https://github.com/duanluan/easypoi</url>
     </scm>
 
     <developers>
         <developer>
-            <name>JueYue</name>
-            <email>wuyundev@163.com</email>
+            <id>duanluan</id>
+            <name>duanluan</name>
+            <url>https://github.com/duanluan</url>
         </developer>
     </developers>
 
     <organization>
-        <name>悟耘</name>
-        <url>http://www.wupaas.com/</url>
+        <name>CSAF</name>
+        <url>https://github.com/duanluan</url>
     </organization>
 
     <properties>
-        <sub.version>5.0</sub.version>
-        <poi.version>4.1.1</poi.version>
-        <xerces.version>2.9.1</xerces.version>
-        <commons-lang.version>3.2.1</commons-lang.version>
-        <slf4j.version>1.6.1</slf4j.version>
-        <spring.version>5.1.7.RELEASE</spring.version>
-        <hutool.version>5.8.12</hutool.version>
+        <sub.version>4.5.0</sub.version>
+        <poi.version>5.5.1</poi.version>
+        <xmlbeans.version>5.3.0</xmlbeans.version>
+        <xerces.version>2.12.2</xerces.version>
+        <commons-lang.version>3.20.0</commons-lang.version>
+        <slf4j.version>1.7.36</slf4j.version>
+        <spring.version>5.3.39</spring.version>
+        <spring-boot.version>2.7.18</spring-boot.version>
+        <spring6.version>6.2.19</spring6.version>
+        <hutool.version>5.8.46</hutool.version>
+        <jsoup.version>1.22.2</jsoup.version>
+        <ognl.version>3.4.11</ognl.version>
+        <validation-api.version>2.0.1.Final</validation-api.version>
+        <javax-servlet.version>4.0.1</javax-servlet.version>
+        <jakarta-servlet.version>6.0.0</jakarta-servlet.version>
+        <lombok.version>1.18.46</lombok.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -82,21 +93,15 @@
             <!-- Word -->
             <dependency>
                 <groupId>org.apache.poi</groupId>
-                <artifactId>poi-ooxml-schemas</artifactId>
+                <artifactId>poi-ooxml-full</artifactId>
                 <version>${poi.version}</version>
-                <exclusions>
-                    <exclusion>
-                        <groupId>xerces</groupId>
-                        <artifactId>xercesImpl</artifactId>
-                    </exclusion>
-                </exclusions>
                 <optional>true</optional>
             </dependency>
 
             <dependency>
                 <groupId>org.apache.xmlbeans</groupId>
                 <artifactId>xmlbeans</artifactId>
-                <version>3.1.0</version>
+                <version>${xmlbeans.version}</version>
                 <optional>true</optional>
             </dependency>
 
@@ -143,62 +148,94 @@
 
             <dependency>
                 <groupId>javax.servlet</groupId>
-                <artifactId>servlet-api</artifactId>
-                <version>2.5</version>
+                <artifactId>javax.servlet-api</artifactId>
+                <version>${javax-servlet.version}</version>
+                <scope>provided</scope>
+                <optional>true</optional>
+            </dependency>
+            <dependency>
+                <groupId>jakarta.servlet</groupId>
+                <artifactId>jakarta.servlet-api</artifactId>
+                <version>${jakarta-servlet.version}</version>
                 <scope>provided</scope>
                 <optional>true</optional>
             </dependency>
             <dependency>
                 <groupId>javax.validation</groupId>
                 <artifactId>validation-api</artifactId>
-                <version>1.1.0.Final</version>
+                <version>${validation-api.version}</version>
             </dependency>
 
             <!-- el -->
             <dependency>
                 <groupId>ognl</groupId>
                 <artifactId>ognl</artifactId>
-                <version>3.2.6</version>
+                <version>${ognl.version}</version>
             </dependency>
 
             <!-- read Excel -->
             <dependency>
                 <groupId>org.jsoup</groupId>
                 <artifactId>jsoup</artifactId>
-                <version>1.8.3</version>
+                <version>${jsoup.version}</version>
             </dependency>
 
             <dependency>
                 <groupId>org.projectlombok</groupId>
                 <artifactId>lombok</artifactId>
-                <version>1.18.32</version>
+                <version>${lombok.version}</version>
                 <scope>provided</scope>
             </dependency>
 
             <!-- model -->
             <dependency>
-                <groupId>cn.afterturn</groupId>
+                <groupId>top.csaf</groupId>
                 <artifactId>easypoi-base</artifactId>
                 <version>${sub.version}</version>
             </dependency>
             <dependency>
-                <groupId>cn.afterturn</groupId>
+                <groupId>top.csaf</groupId>
                 <artifactId>easypoi-annotation</artifactId>
                 <version>${sub.version}</version>
             </dependency>
             <dependency>
-                <groupId>cn.afterturn</groupId>
+                <groupId>top.csaf</groupId>
                 <artifactId>easypoi-web</artifactId>
                 <version>${sub.version}</version>
             </dependency>
             <dependency>
-                <groupId>cn.afterturn</groupId>
+                <groupId>top.csaf</groupId>
                 <artifactId>easypoi-wps</artifactId>
                 <version>${sub.version}</version>
             </dependency>
             <dependency>
+                <groupId>top.csaf</groupId>
+                <artifactId>easypoi-spring-boot-starter</artifactId>
+                <version>${sub.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-autoconfigure</artifactId>
+                <version>${spring-boot.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-configuration-processor</artifactId>
+                <version>${spring-boot.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>cn.hutool</groupId>
                 <artifactId>hutool-core</artifactId>
+                <version>${hutool.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.hutool</groupId>
+                <artifactId>hutool-http</artifactId>
+                <version>${hutool.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.hutool</groupId>
+                <artifactId>hutool-json</artifactId>
                 <version>${hutool.version}</version>
             </dependency>
         </dependencies>
@@ -207,13 +244,12 @@
     <build>
         <plugins>
             <plugin>
-                <groupId>org.sonatype.plugins</groupId>
-                <artifactId>nexus-staging-maven-plugin</artifactId>
-                <version>1.6.5</version>
+                <groupId>org.sonatype.central</groupId>
+                <artifactId>central-publishing-maven-plugin</artifactId>
+                <version>0.11.0</version>
+                <extensions>true</extensions>
                 <configuration>
-                    <serverId>oss-release</serverId>
-                    <nexusUrl>https://oss.sonatype.org/</nexusUrl>
-                    <autoReleaseAfterClose>true</autoReleaseAfterClose>
+                    <publishingServerId>central</publishingServerId>
                 </configuration>
             </plugin>
             <plugin>
@@ -230,31 +266,31 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.0</version>
+                <version>3.14.1</version>
                 <configuration>
                     <source>17</source>
                     <target>17</target>
                     <encoding>UTF-8</encoding>
                 </configuration>
             </plugin>
-<!--            <plugin>-->
-<!--                <groupId>org.apache.maven.plugins</groupId>-->
-<!--                <artifactId>maven-gpg-plugin</artifactId>-->
-<!--                <version>1.5</version>-->
-<!--                <executions>-->
-<!--                    <execution>-->
-<!--                        <id>oss-release</id>-->
-<!--                        <phase>verify</phase>-->
-<!--                        <goals>-->
-<!--                            <goal>sign</goal>-->
-<!--                        </goals>-->
-<!--                    </execution>-->
-<!--                </executions>-->
-<!--            </plugin>-->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-gpg-plugin</artifactId>
+                <version>3.2.8</version>
+                <executions>
+                    <execution>
+                        <id>sign-artifacts</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>sign</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-source-plugin</artifactId>
-                <version>2.2.1</version>
+                <version>3.3.1</version>
                 <executions>
                     <execution>
                         <id>attach-sources</id>
@@ -267,35 +303,22 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>
-                <version>2.6</version>
+                <version>3.12.0</version>
                 <executions>
                     <execution>
                         <id>attach-javadocs</id>
                         <goals>
                             <goal>jar</goal>
                         </goals>
-                        <configuration>
-                            <additionalparam>-Xdoclint:none</additionalparam>
-                        </configuration>
                     </execution>
                 </executions>
                 <configuration>
                     <encoding>UTF-8</encoding>
+                    <doclint>none</doclint>
                     <failOnError>false</failOnError>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <distributionManagement>
-        <repository>
-            <id>oss-release</id>
-            <url>https://oss.sonatype.org/service/local/staging/deploy/maven2</url>
-        </repository>
-        <snapshotRepository>
-            <id>oss-snapshot</id>
-            <url>https://oss.sonatype.org/content/repositories/snapshots</url>
-        </snapshotRepository>
-    </distributionManagement>
 
 </project>
