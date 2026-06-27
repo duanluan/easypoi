@@ -253,8 +253,11 @@ public class StyleHelper {
 
         @Override
         public void styleColor(Formatter out, String attr, Color color) {
+            if (color == null) {
+                return;
+            }
             XSSFColor xSSFColor = (XSSFColor) color;
-            if (color == null || xSSFColor.isAuto()) {
+            if (xSSFColor.isAuto()) {
                 return;
             }
 

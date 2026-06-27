@@ -66,7 +66,9 @@ public class TextCssConvertImpl implements ICssConvertToExcel, ICssConvertToHtml
 
     private void setFontForXSSF(Font font, String colorStr) {
         XSSFColor color = PoiCssUtils.parseColor(colorStr);
-        ((XSSFFont)font).setColor(color);
+        if (color != null) {
+            ((XSSFFont)font).setColor(color);
+        }
     }
 
     private void setFontForHSSF(Font font, Workbook workbook, String colorStr) {

@@ -8,6 +8,7 @@ import org.apache.poi.hssf.usermodel.HSSFRichTextString;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFFont;
@@ -29,6 +30,8 @@ public class CellValueHelper {
     private int                 cssRandom;
 
     private Map<String, String> fontCache = new HashMap<String, String>();
+
+    private final DataFormatter dataFormatter = new DataFormatter();
 
     public CellValueHelper(Workbook wb, int cssRandom) {
         this.cssRandom = cssRandom;
@@ -59,9 +62,9 @@ public class CellValueHelper {
 
     public String getHtmlValue(Cell cell) {
         if (CellType.BOOLEAN == cell.getCellType()
-            || CellType.NUMERIC == cell.getCellType()) {
-            cell.setCellType(CellType.STRING);
-            return cell.getStringCellValue();
+            || CellType.NUMERIC == cell.getCellType()
+            || CellType.FORMULA == cell.getCellType()) {
+            return XmlUtil.escape(dataFormatter.formatCellValue(cell));
         } else if (CellType.STRING == cell.getCellType()) {
             if (cell.getRichStringCellValue().numFormattingRuns() == 0) {
                 return XmlUtil.escape(cell.getStringCellValue());
@@ -84,7 +87,7 @@ public class CellValueHelper {
         StringBuilder sb = new StringBuilder();
         String text = rich.toString();
         int currentIndex = 0;
-        sb.append(text.substring(0, rich.getIndexOfFormattingRun(0)));
+        sb.append(XmlUtil.escape(text.substring(0, rich.getIndexOfFormattingRun(0))));
         for (int i = 0; i < nums; i++) {
             sb.append("<span ");
             sb.append("class='font_" + rich.getFontOfFormattingRun(i));

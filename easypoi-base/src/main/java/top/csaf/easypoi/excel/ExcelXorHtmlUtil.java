@@ -7,6 +7,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 import top.csaf.easypoi.cache.HtmlCache;
 import top.csaf.easypoi.excel.entity.ExcelToHtmlParams;
@@ -77,7 +78,7 @@ public class ExcelXorHtmlUtil {
      */
     public static Workbook htmlToExcel(InputStream is, ExcelType type) {
         try {
-            return htmlToExcel(new String(IOUtils.toByteArray(is)), type);
+            return htmlToExcel(new String(IOUtils.toByteArray(is), StandardCharsets.UTF_8), type);
         } catch (IOException e) {
             throw new ExcelExportException(ExcelExportEnum.HTML_ERROR, e);
         }

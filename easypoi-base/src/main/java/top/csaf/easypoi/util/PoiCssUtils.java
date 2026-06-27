@@ -23,17 +23,17 @@ public class PoiCssUtils {
     /**
      * matches #rgb
      */
-    private static final String COLOR_PATTERN_VALUE_SHORT = "^(#(?:[a-f]|\\d){3})$";
+    private static final String COLOR_PATTERN_VALUE_SHORT = "^(#(?:[a-fA-F]|\\d){3})$";
     /**
      * matches #rrggbb
      */
-    private static final String COLOR_PATTERN_VALUE_LONG = "^(#(?:[a-f]|\\d{2}){3})$";
+    private static final String COLOR_PATTERN_VALUE_LONG = "^(#[a-fA-F\\d]{6})$";
     /**
      * matches #rgb(r, g, b)
      **/
     private static final String COLOR_PATTERN_RGB = "^(rgb\\s*\\(\\s*(.+)\\s*,\\s*(.+)\\s*,\\s*(.+)\\s*\\))$";
 
-    private static final Pattern COLOR_PATTERN_VALUE_SHORT_PATTERN = Pattern.compile("([a-f]|\\d)");
+    private static final Pattern COLOR_PATTERN_VALUE_SHORT_PATTERN = Pattern.compile("([a-fA-F]|\\d)");
     private static final Pattern INT_PATTERN = Pattern.compile("^(\\d+)(?:\\w+|%)?$");
     private static final Pattern INT_AND_PER_PATTERN = Pattern.compile("^(\\d*\\.?\\d+)\\s*(%)?$");
 
@@ -93,12 +93,12 @@ public class PoiCssUtils {
                 while (m.find()) {
                     m.appendReplacement(sbColor, "$1$1");
                 }
-                colorRtn = sbColor.toString();
+                colorRtn = sbColor.toString().toLowerCase();
                 log.debug("Translate Short Hex Color [{}] To [{}].", color, colorRtn);
             }
             // #rrggbb
             else if (color.matches(COLOR_PATTERN_VALUE_LONG)) {
-                colorRtn = color;
+                colorRtn = color.toLowerCase();
                 log.debug("Hex Color [{}] Found, Return.", color);
             }
             // rgb(r, g, b)
@@ -267,7 +267,12 @@ public class PoiCssUtils {
             case "cyan":
                 return Color.CYAN;
         }
-        return Color.decode(color);
+        try {
+            return Color.decode(color);
+        } catch (NumberFormatException e) {
+            log.debug("Unsupported color [{}].", color);
+            return null;
+        }
     }
 
     public static XSSFColor parseColor(String color) {

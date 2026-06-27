@@ -161,7 +161,7 @@ public class ExcelToHtmlService {
         int lastRow = sheet.getLastRowNum();
         firstColumn = (lastRow > 1 ? Integer.MAX_VALUE : 0);
         endColumn = 0;
-        for (int i = 0; i < lastRow; i++) {
+        for (int i = 0; i <= lastRow; i++) {
             Row   row       = sheet.getRow(i);
             if(null == row){
                 continue;

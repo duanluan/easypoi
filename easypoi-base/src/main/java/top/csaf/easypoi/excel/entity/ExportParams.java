@@ -162,7 +162,7 @@ public class ExportParams extends ExcelBaseParams {
 
 
     public short getHeaderHeight() {
-        return (short) (titleHeight * 50);
+        return (short) (headerHeight * 50);
     }
 
 }
