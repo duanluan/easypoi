@@ -91,6 +91,7 @@ public class ImportBaseService {
             excelEntity.setFormat(excel.format());
         }
         excelEntity.setDict(excel.dict());
+        excelEntity.setTimezone(excel.timezone());
         excelEntity.setEnumImportMethod(excel.enumImportMethod());
         if (getMethods != null) {
             List<Method> newMethods = new ArrayList<Method>();

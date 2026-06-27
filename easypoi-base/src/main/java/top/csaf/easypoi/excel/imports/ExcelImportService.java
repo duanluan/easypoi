@@ -46,6 +46,7 @@ import java.io.*;
 import java.lang.reflect.Field;
 import java.util.*;
 import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Excel 导入服务
@@ -59,7 +60,7 @@ public class ExcelImportService extends ImportBaseService {
 
     private CellValueService cellValueServer;
 
-    private boolean   verifyFail = false;
+    private AtomicBoolean verifyFail = new AtomicBoolean(false);
     /**
      * 异常数据styler
      */
@@ -70,9 +71,9 @@ public class ExcelImportService extends ImportBaseService {
     private List      failCollection;
 
     public ExcelImportService() {
-        successRow = new ArrayList<Row>();
-        failRow = new ArrayList<Row>();
-        failCollection = new ArrayList();
+        successRow = Collections.synchronizedList(new ArrayList<Row>());
+        failRow = Collections.synchronizedList(new ArrayList<Row>());
+        failCollection = Collections.synchronizedList(new ArrayList());
         this.cellValueServer = new CellValueService();
     }
 
@@ -192,15 +193,36 @@ public class ExcelImportService extends ImportBaseService {
             endRow = Math.min(params.getReadRows(), endRow);
         }
         if (params.isConcurrentTask()) {
+            if (params.isNeedVerify() || params.getVerifyHandler() != null) {
+                return (List<T>) importRowsByIterator(rows, params, pojoClass, targetId, titlemap, excelParams, excelCollection, pictures, isMap, endRow, readRow);
+            }
             ForkJoinPool forkJoinPool = new ForkJoinPool();
-            ExcelImportForkJoinWork task           = new ExcelImportForkJoinWork(params.getStartRows() + params.getHeadRows() + params.getTitleRows(), endRow, sheet, params, pojoClass, this, targetId, titlemap, excelParams);
-            ExcelImportResult       forkJoinResult = forkJoinPool.invoke(task);
-            collection = forkJoinResult.getList();
-            failCollection = forkJoinResult.getFailList();
+            try {
+                ExcelImportForkJoinWork task = new ExcelImportForkJoinWork(params.getStartRows() + params.getHeadRows() + params.getTitleRows(), endRow, sheet, params, pojoClass, this, targetId, titlemap, excelParams);
+                ExcelImportResult forkJoinResult = forkJoinPool.invoke(task);
+                collection = forkJoinResult.getList();
+                failCollection = Collections.synchronizedList(forkJoinResult.getFailList());
+            } finally {
+                forkJoinPool.shutdown();
+            }
         } else {
-            StringBuilder errorMsg;
-            while (rows.hasNext()) {
-                row = rows.next();
+            collection = (List) importRowsByIterator(rows, params, pojoClass, targetId, titlemap, excelParams, excelCollection, pictures, isMap, endRow, readRow);
+        }
+        return collection;
+    }
+
+    private Collection importRowsByIterator(Iterator<Row> rows, ImportParams params, Class<?> pojoClass,
+                                            String targetId, Map<Integer, String> titlemap,
+                                            Map<String, ExcelImportEntity> excelParams,
+                                            List<ExcelCollectionParams> excelCollection,
+                                            Map<String, PictureData> pictures, boolean isMap,
+                                            int endRow, int readRow) throws Exception {
+        Collection collection = new ArrayList();
+        Object object = null;
+        String picId;
+        Row row;
+        while (rows.hasNext()) {
+            row = rows.next();
                 // Fix 如果row为无效行时候跳出
                 if (row.getRowNum() > endRow) {
                     break;
@@ -212,7 +234,7 @@ public class ExcelImportService extends ImportBaseService {
                 if(isMap && object != null) {
                     ((Map) object).put("excelRowNum", row.getRowNum());
                 }
-                errorMsg = new StringBuilder();
+            StringBuilder errorMsg = new StringBuilder();
                 // 判断是集合元素还是不是集合元素,如果是就继续加入这个集合,不是就创建新的对象
                 // keyIndex 如果为空就不处理,仍然处理这一行
                 if (params.getKeyIndex() != null
@@ -271,8 +293,7 @@ public class ExcelImportService extends ImportBaseService {
                         throw new RuntimeException(e);
                     }
                 }
-                readRow++;
-            }
+            readRow++;
         }
         return collection;
     }
@@ -294,7 +315,7 @@ public class ExcelImportService extends ImportBaseService {
                     model.setErrorMsg(errorMsg);
                 }
                 isAdd = false;
-                verifyFail = true;
+                verifyFail.set(true);
             }
         }
         if (params.getVerifyHandler() != null) {
@@ -311,7 +332,7 @@ public class ExcelImportService extends ImportBaseService {
                             ? model.getErrorMsg() + "," : "") + result.getMsg());
                 }
                 isAdd = false;
-                verifyFail = true;
+                verifyFail.set(true);
             }
         }
         if ((params.isNeedVerify() || params.getVerifyHandler() != null) && fieldErrorMsg.length() > 0) {
@@ -326,7 +347,7 @@ public class ExcelImportService extends ImportBaseService {
             cell.setCellValue((StringUtils.isNoneBlank(cell.getStringCellValue())
                     ? cell.getStringCellValue() + "," : "") + fieldErrorMsg.toString());
             isAdd = false;
-            verifyFail = true;
+            verifyFail.set(true);
         }
         if (cell != null) {
             cell.setCellStyle(errorCellStyle);
@@ -513,7 +534,7 @@ public class ExcelImportService extends ImportBaseService {
                         closeBookOnExit = false;
                     }
                     importResult.setFailList(failCollection);
-                    importResult.setVerifyFail(verifyFail);
+                    importResult.setVerifyFail(verifyFail.get());
                 } finally {
                     if (successIs != null) {
                         successIs.close();
@@ -531,30 +552,35 @@ public class ExcelImportService extends ImportBaseService {
     }
 
     private Workbook removeSuperfluousRows(Workbook book, List<Row> rowList, ImportParams params) {
+        rowList.sort(Comparator.comparingInt(Row::getRowNum));
         if(StringUtils.isNotEmpty(params.getSheetName())){
+            org.apache.poi.ss.usermodel.Sheet targetSheet = book.getSheet(params.getSheetName());
             for (int j = rowList.size() - 1; j >= 0; j--) {
-                if (rowList.get(j).getRowNum() < rowList.get(j).getSheet().getLastRowNum()) {
-                    book.getSheet(params.getSheetName()).shiftRows(rowList.get(j).getRowNum() + 1, rowList.get(j).getSheet().getLastRowNum(), -1);
-                } else if (rowList.get(j).getRowNum() == rowList.get(j).getSheet().getLastRowNum()) {
-                    book.getSheet(params.getSheetName()).createRow(rowList.get(j).getRowNum() + 1);
-                    book.getSheet(params.getSheetName()).shiftRows(rowList.get(j).getRowNum() + 1, rowList.get(j).getSheet().getLastRowNum() + 1, -1);
-                }
+                removeRow(targetSheet, rowList.get(j).getRowNum());
             }
         }else {
             for (int i = params.getStartSheetIndex(); i < params.getStartSheetIndex()
                     + params.getSheetNum(); i++) {
+                org.apache.poi.ss.usermodel.Sheet targetSheet = book.getSheetAt(i);
                 for (int j = rowList.size() - 1; j >= 0; j--) {
-                    if (rowList.get(j).getRowNum() < rowList.get(j).getSheet().getLastRowNum()) {
-                        book.getSheetAt(i).shiftRows(rowList.get(j).getRowNum() + 1, rowList.get(j).getSheet().getLastRowNum(), -1);
-                    } else if (rowList.get(j).getRowNum() == rowList.get(j).getSheet().getLastRowNum()) {
-                        book.getSheetAt(i).createRow(rowList.get(j).getRowNum() + 1);
-                        book.getSheetAt(i).shiftRows(rowList.get(j).getRowNum() + 1, rowList.get(j).getSheet().getLastRowNum() + 1, -1);
+                    if (rowList.get(j).getSheet() != targetSheet) {
+                        continue;
                     }
+                    removeRow(targetSheet, rowList.get(j).getRowNum());
                 }
             }
         }
 
         return book;
+    }
+
+    private void removeRow(org.apache.poi.ss.usermodel.Sheet sheet, int rowNum) {
+        if (rowNum < sheet.getLastRowNum()) {
+            sheet.shiftRows(rowNum + 1, sheet.getLastRowNum(), -1);
+        } else if (rowNum == sheet.getLastRowNum()) {
+            sheet.createRow(rowNum + 1);
+            sheet.shiftRows(rowNum + 1, sheet.getLastRowNum() + 1, -1);
+        }
     }
 
     /**

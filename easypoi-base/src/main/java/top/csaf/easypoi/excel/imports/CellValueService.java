@@ -40,10 +40,12 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.DateTimeException;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.TimeZone;
 
 /**
  * Cell 取值服务
@@ -55,8 +57,6 @@ import java.util.Map;
 public class CellValueService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CellValueService.class);
-
-    private List<String> handlerList = null;
 
     /**
      * 获取单元格内的值
@@ -76,10 +76,19 @@ public class CellValueService {
                 || ("class java.time.Instant").equals(classFullName)
                 || ("class java.time.LocalDate").equals(classFullName)
                 || ("class java.time.LocalDateTime").equals(classFullName)
+                || ("class java.time.OffsetDateTime").equals(classFullName)
+                || ("class java.time.ZonedDateTime").equals(classFullName)
                 || ("class java.sql.Timestamp").equals(classFullName)) {
             //FIX: 单元格yyyyMMdd数字时候使用 cell.getDateCellValue() 解析出的日期错误
-            if (CellType.NUMERIC == cell.getCellType() && DateUtil.isCellDateFormatted(cell)) {
-                result = DateUtil.getJavaDate(cell.getNumericCellValue());
+            if (CellType.NUMERIC == cell.getCellType()) {
+                if (DateUtil.isCellDateFormatted(cell)) {
+                    result = DateUtil.getJavaDate(cell.getNumericCellValue());
+                } else {
+                    Object numericValue = readNumericCell(cell);
+                    result = getDateData(entity, numericValue instanceof Double
+                            ? PoiPublicUtil.doubleToString((Double) numericValue)
+                            : String.valueOf(numericValue));
+                }
             } else {
                 String val = "";
                 try {
@@ -93,16 +102,23 @@ public class CellValueService {
                     return null;
                 }
             }
+            if (result == null) {
+                return null;
+            }
             if (("class java.time.Instant").equals(classFullName)) {
                 result = ((Date) result).toInstant();
             } else if (("class java.time.LocalDate").equals(classFullName)) {
-                result = ((Date) result).toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+                ZoneId zoneId = getZoneId(entity);
+                result = ((Date) result).toInstant().atZone(zoneId).toLocalDate();
             } else if (("class java.time.LocalDateTime").equals(classFullName)) {
-                result = ((Date) result).toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
+                ZoneId zoneId = getZoneId(entity);
+                result = ((Date) result).toInstant().atZone(zoneId).toLocalDateTime();
             } else if (("class java.time.OffsetDateTime").equals(classFullName)) {
-                result = ((Date) result).toInstant().atZone(ZoneId.systemDefault()).toOffsetDateTime();
+                ZoneId zoneId = getZoneId(entity);
+                result = ((Date) result).toInstant().atZone(zoneId).toOffsetDateTime();
             }  else if (("class java.time.ZonedDateTime").equals(classFullName)) {
-                result = ((Date) result).toInstant().atZone(ZoneId.systemDefault());
+                ZoneId zoneId = getZoneId(entity);
+                result = ((Date) result).toInstant().atZone(zoneId);
             }  else if (("class java.sql.Date").equals(classFullName)) {
                 result = new java.sql.Date(((Date) result).getTime());
             } else if (("class java.sql.Time").equals(classFullName)) {
@@ -156,14 +172,16 @@ public class CellValueService {
     }
 
     private Object readNumericCell(Cell cell) {
-        Object result = null;
         double value  = cell.getNumericCellValue();
-        if (((int) value) == value) {
-            result = (int) value;
-        } else {
-            result = value;
+        if (value == Math.rint(value)) {
+            if (value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE) {
+                return (int) value;
+            }
+            if (value >= Long.MIN_VALUE && value <= Long.MAX_VALUE) {
+                return (long) value;
+            }
         }
-        return result;
+        return value;
     }
 
     /**
@@ -178,6 +196,9 @@ public class CellValueService {
     private Date getDateData(ExcelImportEntity entity, String value) {
         if (StringUtils.isNotEmpty(entity.getFormat()) && StringUtils.isNotEmpty(value)) {
             SimpleDateFormat format = new SimpleDateFormat(entity.getFormat());
+            if (StringUtils.isNotEmpty(entity.getTimezone())) {
+                format.setTimeZone(TimeZone.getTimeZone(entity.getTimezone()));
+            }
             try {
                 return format.parse(value);
             } catch (ParseException e) {
@@ -190,6 +211,17 @@ public class CellValueService {
             }
         }
         return null;
+    }
+
+    private ZoneId getZoneId(ExcelImportEntity entity) {
+        if (StringUtils.isNotEmpty(entity.getTimezone())) {
+            try {
+                return ZoneId.of(entity.getTimezone());
+            } catch (DateTimeException e) {
+                return TimeZone.getTimeZone(entity.getTimezone()).toZoneId();
+            }
+        }
+        return ZoneId.systemDefault();
     }
 
     /**
@@ -360,9 +392,7 @@ public class CellValueService {
                 || dataHandler.getNeedHandlerFields().length == 0) {
             return result;
         }
-        if (handlerList == null) {
-            handlerList = Arrays.asList(dataHandler.getNeedHandlerFields());
-        }
+        List<String> handlerList = Arrays.asList(dataHandler.getNeedHandlerFields());
         if (handlerList.contains(titleString)) {
             return dataHandler.importHandler(object, titleString, result);
         }

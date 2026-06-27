@@ -88,6 +88,9 @@ public class ExcelImportForkJoinWork extends RecursiveTask<ExcelImportResult> {
         boolean isMap = Map.class.equals(pojoClass);
         for (int i = startRow; i <= endRow; i++) {
             row = sheet.getRow(i);
+            if (row == null || row.getLastCellNum() < 0) {
+                continue;
+            }
             errorMsg = new StringBuilder();
             if (params.getKeyIndex() != null && (row.getCell(params.getKeyIndex()) == null)) {
                 continue;

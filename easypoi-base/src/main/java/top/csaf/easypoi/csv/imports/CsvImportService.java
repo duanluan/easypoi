@@ -61,25 +61,25 @@ public class CsvImportService extends ImportBaseService {
 
             inputstream = new PushbackInputStream(inputstream, 3);
             byte[] head = new byte[3];
-            inputstream.read(head);
+            int headLength = inputstream.read(head);
             // 判断 UTF8 是不是有 BOM
-            if (head[0] == -17 && head[1] == -69 && head[2] == -65) {
-                ((PushbackInputStream) inputstream).unread(head, 0, 3);
+            if (headLength == 3 && head[0] == -17 && head[1] == -69 && head[2] == -65) {
                 inputstream = new UnicodeInputStream(inputstream);
-            } else {
-                ((PushbackInputStream) inputstream).unread(head, 0, 3);
+            } else if (headLength > 0) {
+                ((PushbackInputStream) inputstream).unread(head, 0, headLength);
             }
             BufferedReader rows = new BufferedReader(new InputStreamReader(inputstream, params.getEncoding()));
+            CsvRowReader csvRows = new CsvRowReader(rows, params);
             for (int j = 0; j < params.getTitleRows(); j++) {
-                rows.readLine();
+                csvRows.readRow();
             }
-            Map<Integer, String> titlemap = getTitleMap(rows, params, excelCollection, excelParams);
+            Map<Integer, String> titlemap = getTitleMap(csvRows, params, excelCollection, excelParams);
             // csv文件模板合规性检查
             checkIsValidTemplate(titlemap, excelParams, params, excelCollection);
             int readRow = 0;
             //跳过无效行
             for (int i = 0; i < params.getStartRows(); i++) {
-                rows.readLine();
+                csvRows.readRow();
             }
             //判断index 和集合,集合情况默认为第一列
             if (excelCollection.size() > 0 && params.getKeyIndex() == null) {
@@ -88,18 +88,17 @@ public class CsvImportService extends ImportBaseService {
             StringBuilder errorMsg;
             String row = null;
             Object object = null;
-            String[] cells;
-            while ((row = rows.readLine()) != null) {
-                if (StringUtils.isEmpty(row)) {
+            List<String> cells;
+            while ((cells = csvRows.readRow()) != null) {
+                if (cells.isEmpty()) {
                     continue;
                 }
                 errorMsg = new StringBuilder();
-                cells = row.split(params.getSpiltMark(), -1);
                 // 判断是集合元素还是不是集合元素,如果是就继续加入这个集合,不是就创建新的对象
                 // keyIndex 如果为空就不处理,仍然处理这一行
-                if (params.getKeyIndex() != null && (cells[params.getKeyIndex()] == null || StringUtils.isEmpty(cells[params.getKeyIndex()])) && object != null) {
+                if (params.getKeyIndex() != null && (params.getKeyIndex() >= cells.size() || cells.get(params.getKeyIndex()) == null || StringUtils.isEmpty(cells.get(params.getKeyIndex()))) && object != null) {
                     for (ExcelCollectionParams param : excelCollection) {
-                        addListContinue(object, param, row, titlemap, targetId, params, errorMsg);
+                        addListContinue(object, param, cells, titlemap, targetId, params, errorMsg);
                     }
                 } else {
                     object = PoiPublicUtil.createObject(pojoClass, targetId);
@@ -109,7 +108,7 @@ public class CsvImportService extends ImportBaseService {
                             String titleString = (String) titlemap.get(cn);
                             if (excelParams.containsKey(titleString) || Map.class.equals(pojoClass)) {
                                 try {
-                                    saveFieldValue(params, object, cells[cn], excelParams, titleString);
+                                    saveFieldValue(params, object, cn < cells.size() ? cells.get(cn) : "", excelParams, titleString);
                                 } catch (ExcelImportException e) {
                                     // 如果需要去校验就忽略,这个错误,继续执行
                                     if (params.isNeedVerify() && ExcelImportEnum.GET_VALUE_ERROR.equals(e.getType())) {
@@ -119,7 +118,7 @@ public class CsvImportService extends ImportBaseService {
                             }
                         }
                         for (ExcelCollectionParams param : excelCollection) {
-                            addListContinue(object, param, row, titlemap, targetId, params, errorMsg);
+                            addListContinue(object, param, cells, titlemap, targetId, params, errorMsg);
                         }
                         if (verifyingDataValidity(object, params, pojoClass, errorMsg)) {
                             if (readHandler != null) {
@@ -143,8 +142,11 @@ public class CsvImportService extends ImportBaseService {
             if (readHandler != null) {
                 readHandler.doAfterAll();
             }
+        } catch (ExcelImportException e) {
+            throw e;
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
+            throw new ExcelImportException(ExcelImportEnum.GET_VALUE_ERROR, e);
         }
         return collection;
     }
@@ -204,14 +206,13 @@ public class CsvImportService extends ImportBaseService {
         }
     }
 
-    private void addListContinue(Object object, ExcelCollectionParams param, String row, Map<Integer, String> titlemap, String targetId, CsvImportParams params, StringBuilder errorMsg) throws Exception {
+    private void addListContinue(Object object, ExcelCollectionParams param, List<String> cells, Map<Integer, String> titlemap, String targetId, CsvImportParams params, StringBuilder errorMsg) throws Exception {
         Collection collection = (Collection) PoiReflectorUtil.fromCache(object.getClass()).getValue(object, param.getName());
         Object entity = PoiPublicUtil.createObject(param.getType(), targetId);
         // 是否需要加上这个对象
         boolean isUsed = false;
-        String[] cells = row.split(params.getSpiltMark());
-        for (int i = 0; i < cells.length; i++) {
-            String cell = cells[i];
+        for (int i = 0; i < cells.size(); i++) {
+            String cell = cells.get(i);
             String titleString = (String) titlemap.get(i);
             if (param.getExcelParams().containsKey(titleString)) {
                 try {
@@ -292,20 +293,18 @@ public class CsvImportService extends ImportBaseService {
     /**
      * 获取表格字段列名对应信息
      */
-    private Map<Integer, String> getTitleMap(BufferedReader rows, CsvImportParams params, List<ExcelCollectionParams> excelCollection, Map<String, ExcelImportEntity> excelParams) throws IOException {
+    private Map<Integer, String> getTitleMap(CsvRowReader rows, CsvImportParams params, List<ExcelCollectionParams> excelCollection, Map<String, ExcelImportEntity> excelParams) throws IOException {
         Map<Integer, String> titlemap = new LinkedHashMap<Integer, String>();
         String collectionName = null;
         ExcelCollectionParams collectionParams = null;
-        String row = null;
-        String[] cellTitle;
+        List<String> cellTitle;
         for (int j = 0; j < params.getHeadRows(); j++) {
-            row = rows.readLine();
-            if (row == null) {
+            cellTitle = rows.readRow();
+            if (cellTitle == null) {
                 continue;
             }
-            cellTitle = row.split(params.getSpiltMark());
-            for (int i = 0; i < cellTitle.length; i++) {
-                String value = cellTitle[i];
+            for (int i = 0; i < cellTitle.size(); i++) {
+                String value = cellTitle.get(i);
                 //用以支持重名导入
                 if (StringUtils.isNotEmpty(value)) {
                     if (titlemap.containsKey(i)) {
@@ -346,6 +345,95 @@ public class CsvImportService extends ImportBaseService {
             }
         }
         return null;
+    }
+
+    private static class CsvRowReader {
+        private final BufferedReader rows;
+        private final CsvImportParams params;
+
+        CsvRowReader(BufferedReader rows, CsvImportParams params) {
+            this.rows = rows;
+            this.params = params;
+        }
+
+        List<String> readRow() throws IOException {
+            String line = rows.readLine();
+            if (line == null) {
+                return null;
+            }
+            while (hasOpenTextMark(line)) {
+                String nextLine = rows.readLine();
+                if (nextLine == null) {
+                    break;
+                }
+                line += "\n" + nextLine;
+            }
+            return parseRow(line);
+        }
+
+        private boolean hasOpenTextMark(String line) {
+            if (StringUtils.isEmpty(params.getTextMark())) {
+                return false;
+            }
+            char textMark = params.getTextMark().charAt(0);
+            boolean inQuotes = false;
+            for (int i = 0; i < line.length(); i++) {
+                char ch = line.charAt(i);
+                if (ch == textMark) {
+                    if (inQuotes && i + 1 < line.length() && line.charAt(i + 1) == textMark) {
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                }
+            }
+            return inQuotes;
+        }
+
+        private List<String> parseRow(String row) {
+            List<String> cells = new ArrayList<String>();
+            if (row == null) {
+                return cells;
+            }
+            char separator = getSeparator();
+            char textMark = StringUtils.isNotEmpty(params.getTextMark()) ? params.getTextMark().charAt(0) : '"';
+            boolean inQuotes = false;
+            StringBuilder cell = new StringBuilder();
+            for (int i = 0; i < row.length(); i++) {
+                char ch = row.charAt(i);
+                if (ch == textMark) {
+                    if (inQuotes && i + 1 < row.length() && row.charAt(i + 1) == textMark) {
+                        cell.append(textMark);
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (ch == separator && !inQuotes) {
+                    cells.add(cell.toString());
+                    cell.setLength(0);
+                } else {
+                    cell.append(ch);
+                }
+            }
+            cells.add(cell.toString());
+            return cells;
+        }
+
+        private char getSeparator() {
+            String spiltMark = params.getSpiltMark();
+            if (StringUtils.isNotEmpty(spiltMark)) {
+                if (spiltMark.length() == 1) {
+                    return spiltMark.charAt(0);
+                }
+                if ("\\t".equals(spiltMark)) {
+                    return '\t';
+                }
+                if (spiltMark.length() == 2 && spiltMark.charAt(0) == '\\') {
+                    return spiltMark.charAt(1);
+                }
+            }
+            return ',';
+        }
     }
 
 }

@@ -127,6 +127,9 @@ public final class PoiPublicUtil {
      * @return
      */
     public static String getFileExtendName(byte[] photoByte) {
+        if (photoByte == null || photoByte.length < 10) {
+            throw new IllegalArgumentException("图片数据为空或长度不足");
+        }
         String strFileExtendName = "JPG";
         if ((photoByte[0] == 71) && (photoByte[1] == 73) && (photoByte[2] == 70) && (photoByte[3] == 56) && ((photoByte[4] == 55) || (photoByte[4] == 57)) && (photoByte[5] == 97)) {
             strFileExtendName = "GIF";
@@ -166,11 +169,18 @@ public final class PoiPublicUtil {
      */
     public static Map<String, PictureData> getSheetPictrues03(HSSFSheet sheet, HSSFWorkbook workbook) {
         Map<String, PictureData> sheetIndexPicMap = new HashMap<String, PictureData>();
+        if (sheet == null || workbook == null) {
+            return sheetIndexPicMap;
+        }
         List<HSSFPictureData> pictures = workbook.getAllPictures();
         if (!pictures.isEmpty()) {
-            for (HSSFShape shape : sheet.getDrawingPatriarch().getChildren()) {
-                HSSFClientAnchor anchor = (HSSFClientAnchor) shape.getAnchor();
-                if (shape instanceof HSSFPicture) {
+            HSSFPatriarch patriarch = sheet.getDrawingPatriarch();
+            if (patriarch == null) {
+                return sheetIndexPicMap;
+            }
+            for (HSSFShape shape : patriarch.getChildren()) {
+                if (shape instanceof HSSFPicture && shape.getAnchor() instanceof HSSFClientAnchor) {
+                    HSSFClientAnchor anchor = (HSSFClientAnchor) shape.getAnchor();
                     HSSFPicture pic = (HSSFPicture) shape;
                     int pictureIndex = pic.getPictureIndex() - 1;
                     HSSFPictureData picData = pictures.get(pictureIndex);
@@ -193,6 +203,9 @@ public final class PoiPublicUtil {
      */
     public static Map<String, PictureData> getSheetPictrues07(XSSFSheet sheet, XSSFWorkbook workbook) {
         Map<String, PictureData> sheetIndexPicMap = new HashMap<String, PictureData>();
+        if (sheet == null || workbook == null) {
+            return sheetIndexPicMap;
+        }
         for (POIXMLDocumentPart dr : sheet.getRelations()) {
             if (dr instanceof XSSFDrawing) {
                 XSSFDrawing drawing = (XSSFDrawing) dr;
@@ -510,10 +523,10 @@ public final class PoiPublicUtil {
         if (tmpCell.getVerticalAlignment() != null) {
             cell.setVerticalAlignment(tmpCell.getVerticalAlignment());
         }
-        if (ctPr2.getTcW() != null) {
+        if (ctPr2 != null && ctPr2.getTcW() != null) {
             ctPr.addNewTcW().setW(ctPr2.getTcW().getW());
         }
-        if (ctPr2.getVAlign() != null) {
+        if (ctPr2 != null && ctPr2.getVAlign() != null) {
             ctPr.addNewVAlign().setVal(ctPr2.getVAlign().getVal());
         }
         if (cttc2.getPList().size() > 0) {
@@ -525,7 +538,7 @@ public final class PoiPublicUtil {
             }
         }
 
-        if (ctPr2.getTcBorders() != null) {
+        if (ctPr2 != null && ctPr2.getTcBorders() != null) {
             ctPr.setTcBorders(ctPr2.getTcBorders());
         }
 
