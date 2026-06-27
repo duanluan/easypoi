@@ -16,7 +16,10 @@ import org.springframework.web.servlet.view.BeanNameViewResolver;
 @Configuration
 @EnableConfigurationProperties(EasyPoiProperties.class)
 @ConditionalOnProperty(prefix = "easy.poi.base", name = "enable", matchIfMissing = true)
-@ComponentScan(basePackages = {"top.csaf.easypoi"})
+@ComponentScan(basePackages = {
+        "top.csaf.easypoi.view",
+        "top.csaf.easypoi.wps.controller"
+})
 public class EasyPoiAutoConfiguration {
 
     /**

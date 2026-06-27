@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
  * @author jueyue on 20-5-8.
  */
@@ -31,9 +33,13 @@ public class EasyPoiUserController {
     public WpsUserResponse userInfo(@RequestBody WpsUserRequest list) {
         LOGGER.info("获取用户信息param:{}", list);
         WpsUserResponse response = new WpsUserResponse();
-        for (int i = 0; i < list.getIds().size(); i++) {
+        if (list == null || list.getIds() == null) {
+            return response;
+        }
+        List<String> ids = list.getIds();
+        for (int i = 0; i < ids.size(); i++) {
             if (userService != null) {
-                response.getUsers().add(userService.getUser(list.getIds().get(i)));
+                response.getUsers().add(userService.getUser(ids.get(i)));
             } else {
                 response.getUsers().add(new WpsUserEntity());
             }

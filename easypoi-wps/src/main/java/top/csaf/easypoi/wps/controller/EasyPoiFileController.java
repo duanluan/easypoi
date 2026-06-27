@@ -35,7 +35,7 @@ public class EasyPoiFileController {
     @GetMapping("getViewUrl")
     public WpsToken getViewUrl(String filePath) {
         LOGGER.info("getViewUrlWebPath：filePath={}", filePath);
-        WpsToken token = easyPoiWpsService.getViewUrl(decode(filePath));
+        WpsToken token = getEasyPoiWpsService().getViewUrl(decode(filePath));
         return token;
     }
 
@@ -47,7 +47,7 @@ public class EasyPoiFileController {
                                        @RequestParam("_w_filepath") String filePath) {
         LOGGER.info("获取文件元数据userId:{},path:{}", userId, filePath);
         String          fileId       = request.getHeader("x-weboffice-file-id");
-        WpsFileResponse fileResponse = easyPoiWpsService.getFileInfo(userId, decode(filePath), fileId);
+        WpsFileResponse fileResponse = getEasyPoiWpsService().getFileInfo(userId, decode(filePath), fileId);
         return fileResponse;
     }
 
@@ -58,7 +58,7 @@ public class EasyPoiFileController {
     public WpsResponse fileOnline(HttpServletRequest request, @RequestBody WpsUserRequest list) {
         LOGGER.info("通知此文件目前有哪些人正在协作param:{}", list);
         String fileId = request.getHeader("x-weboffice-file-id");
-        easyPoiWpsService.fileOnline(fileId, list);
+        getEasyPoiWpsService().fileOnline(fileId, list);
         return WpsResponse.success();
     }
 
@@ -68,10 +68,10 @@ public class EasyPoiFileController {
     @PostMapping("save")
     public WpsFileSaveResponse fileSave(HttpServletRequest request,
                                         @RequestParam(value = "_w_userid", required = false) String userId,
-                                        @RequestBody MultipartFile file) {
+                                        @RequestParam("file") MultipartFile file) {
         LOGGER.info("上传文件新版本");
         String fileId = request.getHeader("x-weboffice-file-id");
-        return new WpsFileSaveResponse(easyPoiWpsService.fileSave(fileId, userId, file));
+        return new WpsFileSaveResponse(getEasyPoiWpsService().fileSave(fileId, userId, file));
     }
 
     /**
@@ -82,7 +82,7 @@ public class EasyPoiFileController {
                                            @RequestParam("_w_filepath") String filePath) {
         LOGGER.info("获取特定版本的文件信息version:{}", version);
         String fileId = request.getHeader("x-weboffice-file-id");
-        return new WpsFileSaveResponse(easyPoiWpsService.getFileInfoOfVersion(fileId, decode(filePath), version));
+        return new WpsFileSaveResponse(getEasyPoiWpsService().getFileInfoOfVersion(fileId, decode(filePath), version));
     }
 
     /**
@@ -93,7 +93,7 @@ public class EasyPoiFileController {
                                   @RequestParam(value = "_w_userid", required = false) String userId) {
         LOGGER.info("文件重命名param:{},userId:{}", req, userId);
         String fileId = request.getHeader("x-weboffice-file-id");
-        easyPoiWpsService.rename(fileId, userId, req.getName());
+        getEasyPoiWpsService().rename(fileId, userId, req.getName());
         return WpsResponse.success();
     }
 
@@ -103,14 +103,15 @@ public class EasyPoiFileController {
     @PostMapping("history")
     public WpsFileHistoryResponse fileHistory(@RequestBody WpsFileHistoryRequest req) {
         LOGGER.info("获取所有历史版本文件信息param:{}", req);
-        return easyPoiWpsService.getHistory(req);
+        return getEasyPoiWpsService().getHistory(req);
     }
 
     /**
      * 新建文件
      */
     @PostMapping("new")
-    public WpsResponse fileNew(@RequestBody MultipartFile file, @RequestParam(value = "_w_userid", required = false) String userId) {
+    public WpsResponse fileNew(@RequestParam(value = "file", required = false) MultipartFile file,
+                               @RequestParam(value = "_w_userid", required = false) String userId) {
         LOGGER.info("新建文件,只打印不实现,userid:{}", userId);
         return WpsResponse.success();
     }
@@ -131,6 +132,13 @@ public class EasyPoiFileController {
             LOGGER.error(e.getMessage(), e);
         }
         return filePath;
+    }
+
+    private IEasyPoiWpsViewService getEasyPoiWpsService() {
+        if (easyPoiWpsService == null) {
+            throw new IllegalStateException("IEasyPoiWpsViewService bean is required for WPS file endpoints");
+        }
+        return easyPoiWpsService;
     }
 
 }

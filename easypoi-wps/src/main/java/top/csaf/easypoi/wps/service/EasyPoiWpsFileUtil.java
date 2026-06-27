@@ -62,24 +62,33 @@ public class EasyPoiWpsFileUtil {
     }
 
     public static String getFileName(String filePath) {
-        String[] pathArr = filePath.split("/");
-        String   fileName;
-        if (pathArr.length > 1) {
-            fileName = pathArr[pathArr.length - 1];
-        } else {
-            fileName = filePath;
+        if (filePath == null) {
+            return "";
         }
-        return fileName;
+        int queryIndex = filePath.indexOf('?');
+        if (queryIndex >= 0) {
+            filePath = filePath.substring(0, queryIndex);
+        }
+        int fragmentIndex = filePath.indexOf('#');
+        if (fragmentIndex >= 0) {
+            filePath = filePath.substring(0, fragmentIndex);
+        }
+        int slashIndex = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
+        return slashIndex >= 0 ? filePath.substring(slashIndex + 1) : filePath;
     }
 
     public static String getFileTypeByPath(String filePath) {
-        String   fileName = getFileName(filePath);
-        String[] arr      = fileName.split("\\.");
-        return arr[arr.length - 1];
+        return getFileTypeByName(getFileName(filePath));
     }
 
     public static String getFileTypeByName(String fileName) {
-        String[] arr = fileName.split("\\.");
-        return arr[arr.length - 1];
+        if (fileName == null || fileName.isEmpty()) {
+            return "";
+        }
+        int dotIndex = fileName.lastIndexOf('.');
+        if (dotIndex <= 0 || dotIndex == fileName.length() - 1) {
+            return "";
+        }
+        return fileName.substring(dotIndex + 1);
     }
 }
