@@ -15,6 +15,7 @@
  */
 package top.csaf.easypoi.view;
 
+import java.util.Locale;
 import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
@@ -29,6 +30,7 @@ import top.csaf.easypoi.entity.vo.MapExcelConstants;
 import top.csaf.easypoi.entity.vo.MapExcelGraphConstants;
 import top.csaf.easypoi.entity.vo.NormalExcelConstants;
 import top.csaf.easypoi.entity.vo.TemplateExcelConstants;
+import top.csaf.easypoi.entity.vo.TemplateWordConstants;
 
 /**
  *  提供一些通用结构
@@ -38,10 +40,14 @@ public abstract class PoiBaseView extends AbstractView {
     private static final Logger LOGGER = LoggerFactory.getLogger(PoiBaseView.class);
 
     protected static boolean isIE(HttpServletRequest request) {
-        return (request.getHeader("USER-AGENT").toLowerCase().indexOf("msie") > 0
-                || request.getHeader("USER-AGENT").toLowerCase().indexOf("rv:11.0") > 0
-                || request.getHeader("USER-AGENT").toLowerCase().indexOf("edge") > 0) ? true
-                    : false;
+        String userAgent = request.getHeader("USER-AGENT");
+        if (userAgent == null) {
+            return false;
+        }
+        String lowerUserAgent = userAgent.toLowerCase(Locale.ROOT);
+        return lowerUserAgent.contains("msie")
+                || lowerUserAgent.contains("rv:11.0")
+                || lowerUserAgent.contains("edge");
     }
 
     public static void render(Map<String, Object> model, HttpServletRequest request,
@@ -57,6 +63,11 @@ public abstract class PoiBaseView extends AbstractView {
             view = new EasypoiTemplateExcelView();
         } else if (MapExcelGraphConstants.MAP_GRAPH_EXCEL_VIEW.equals(viewName)) {
             view = new MapGraphExcelView();
+        } else if (TemplateWordConstants.EASYPOI_TEMPLATE_WORD_VIEW.equals(viewName)) {
+            view = new EasypoiTemplateWordView();
+        }
+        if (view == null) {
+            return;
         }
         try {
             view.renderMergedOutputModel(model, request, response);

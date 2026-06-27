@@ -122,7 +122,8 @@ public final class ExcelMapParse {
             text = cells.get(i).getText();
             param.setName(text == null ? ""
                     : text.trim().replace(START_STR, EMPTY).replace(END_STR, EMPTY));
-            if (cells.get(i).getCTTc().getTcPr().getGridSpan() != null) {
+            if (cells.get(i).getCTTc().getTcPr() != null
+                    && cells.get(i).getCTTc().getTcPr().getGridSpan() != null) {
                 if (cells.get(i).getCTTc().getTcPr().getGridSpan().getVal() != null) {
                     param.setColspan(cells.get(i).getCTTc().getTcPr().getGridSpan().getVal().intValue());
                 }
@@ -164,7 +165,7 @@ public final class ExcelMapParse {
                 Object val = eval(paramsList.get(cellIndex).getName(), tempMap);
                 clearParagraphText(currentRow.getTableCells().get(cellIndex).getParagraphs());
                 if (val instanceof ImageEntity) {
-                    addAnImage((ImageEntity)val,tempCellList.get(cellIndex));
+                    addAnImage((ImageEntity)val,currentRow.getTableCells().get(cellIndex));
                 } else {
                     PoiPublicUtil.copyCellAndSetValue(tempCellList.get(cellIndex),
                             currentRow.getTableCells().get(cellIndex), val.toString());

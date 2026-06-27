@@ -64,6 +64,10 @@ public class ExcelEntityParse extends ExportCommonService {
                 entity = excelParams.get(k);
                 if (entity.getList() != null) {
                     Collection<?> list  = (Collection<?>) entity.getMethod().invoke(t, new Object[]{});
+                    if (list == null) {
+                        cellNum += entity.getList().size();
+                        continue;
+                    }
                     int           listC = 0;
                     for (Object obj : list) {
                         createListCells(index + listC, cellNum, obj, entity.getList(), table, rowHeight);
@@ -75,7 +79,7 @@ public class ExcelEntityParse extends ExportCommonService {
                     }
                 } else {
                     Object value = getCellValue(entity, t);
-                    if (entity.getType() == 1) {
+                    if (entity.getType() == 1 || entity.getType() == 2) {
                         setCellValue(row, value, cellNum++);
                     }
                 }
@@ -121,7 +125,7 @@ public class ExcelEntityParse extends ExportCommonService {
         for (int k = 0, paramSize = excelParams.size(); k < paramSize; k++) {
             entity = excelParams.get(k);
             Object value = getCellValue(entity, obj);
-            if (entity.getType() == 1) {
+            if (entity.getType() == 1 || entity.getType() == 2) {
                 setCellValue(row, value, cellNum++);
             }
         }
@@ -191,28 +195,28 @@ public class ExcelEntityParse extends ExportCommonService {
     }
 
     private void setCellValue(XWPFTableRow row, Object value, int cellNum) {
-        if (row.getCell(cellNum++) != null) {
-            row.getCell(cellNum - 1).setText(value == null ? "" : value.toString());
+        XWPFTableCell cell = row.getCell(cellNum);
+        if (cell == null) {
+            cell = row.createCell();
         }
-        setWordText(row, value);
+        setWordText(cell, value);
     }
 
 
     /**
      * 解决word导出表格多出的换行符问题
      *
-     * @param row
+     * @param cell
      * @param value
      */
-    private void setWordText(XWPFTableRow row, Object value) {
-        XWPFTableCell       cell       = row.createCell();
+    private void setWordText(XWPFTableCell cell, Object value) {
         List<XWPFParagraph> paragraphs = cell.getParagraphs();
         XWPFParagraph       paragraph  = null;
         XWPFRun             run        = null;
         if (paragraphs != null && paragraphs.size() > 0) {
             paragraph = paragraphs.get(0);
         } else {
-            paragraph = row.createCell().addParagraph();
+            paragraph = cell.addParagraph();
         }
         List<XWPFRun> runs = paragraph.getRuns();
         if (runs != null && runs.size() > 0) {

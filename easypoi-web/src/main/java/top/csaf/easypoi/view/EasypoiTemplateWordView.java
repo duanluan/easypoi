@@ -38,7 +38,7 @@ import top.csaf.easypoi.word.WordExportUtil;
 @Controller(TemplateWordConstants.EASYPOI_TEMPLATE_WORD_VIEW)
 public class EasypoiTemplateWordView extends PoiBaseView {
 
-    private static final String CONTENT_TYPE = "application/msword";
+    private static final String CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
     public EasypoiTemplateWordView() {
         setContentType(CONTENT_TYPE);
