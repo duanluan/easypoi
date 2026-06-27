@@ -43,20 +43,31 @@ public final class POICacheManager {
         try {
             byte[] result;
             //复杂数据,防止操作原数据
-            if (LOCAL_FILE_LOADER.get() != null) {
-                result = LOCAL_FILE_LOADER.get().getFile(id);
+            IFileLoader localFileLoader = LOCAL_FILE_LOADER.get();
+            if (localFileLoader != null) {
+                result = localFileLoader.getFile(id);
             } else {
                 result = fileLoader.getFile(id);
+            }
+            if (result == null) {
+                throw new IllegalStateException("文件加载失败: " + id);
             }
             result = Arrays.copyOf(result, result.length);
             return new ByteArrayInputStream(result);
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
+            throw e instanceof RuntimeException ? (RuntimeException) e : new IllegalStateException(e);
+        } finally {
+            if (LOCAL_FILE_LOADER.get() != null) {
+                LOCAL_FILE_LOADER.remove();
+            }
         }
-        return null;
     }
 
     public static void setFileLoader(IFileLoader fileLoader) {
+        if (fileLoader == null) {
+            throw new IllegalArgumentException("fileLoader must not be null");
+        }
         POICacheManager.fileLoader = fileLoader;
     }
 

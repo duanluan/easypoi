@@ -54,7 +54,7 @@ public class ImageCache {
             return swapStream.toByteArray();
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
-            return null;
+            throw e instanceof RuntimeException ? (RuntimeException) e : new IllegalStateException(e);
         } finally {
             IOUtils.closeQuietly(is);
             IOUtils.closeQuietly(swapStream);

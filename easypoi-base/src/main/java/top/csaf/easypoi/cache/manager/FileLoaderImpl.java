@@ -21,6 +21,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.*;
+import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.URI;
 import java.net.URL;
 import java.net.URLConnection;
 
@@ -42,13 +45,8 @@ public class FileLoaderImpl implements IFileLoader {
         try {
 
             //判断是否是网络地址
-            if (url.startsWith("http")) {
-                URL urlObj = new URL(url);
-                URLConnection urlConnection = urlObj.openConnection();
-                urlConnection.setConnectTimeout(30 * 1000);
-                urlConnection.setReadTimeout(60 * 1000);
-                urlConnection.setDoInput(true);
-                fileis = urlConnection.getInputStream();
+            if (isHttpUrl(url)) {
+                fileis = openHttpInputStream(url);
             } else {
                 //先用绝对路径查询,再查询相对路径
                 try {
@@ -56,6 +54,9 @@ public class FileLoaderImpl implements IFileLoader {
                 } catch (FileNotFoundException e) {
                     //获取项目文件
                     fileis = FileLoaderImpl.class.getClassLoader().getResourceAsStream(url);
+                }
+                if (fileis == null) {
+                    throw new FileNotFoundException(url);
                 }
             }
 
@@ -69,12 +70,59 @@ public class FileLoaderImpl implements IFileLoader {
             return baos.toByteArray();
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
+            throw new IllegalStateException("文件加载失败: " + url, e);
         } finally {
             IOUtils.closeQuietly(fileis);
             IOUtils.closeQuietly(baos);
         }
-        LOGGER.error(fileis + "这个路径文件没有找到,请查询");
-        return null;
+    }
+
+    private boolean isHttpUrl(String url) {
+        return url != null && (url.startsWith("http://") || url.startsWith("https://"));
+    }
+
+    private InputStream openHttpInputStream(String url) throws Exception {
+        String currentUrl = url;
+        for (int i = 0; i < 5; i++) {
+            URL urlObj = toSafeUrl(currentUrl);
+            URLConnection urlConnection = urlObj.openConnection();
+            urlConnection.setConnectTimeout(30 * 1000);
+            urlConnection.setReadTimeout(60 * 1000);
+            urlConnection.setDoInput(true);
+            if (urlConnection instanceof HttpURLConnection) {
+                HttpURLConnection connection = (HttpURLConnection) urlConnection;
+                connection.setInstanceFollowRedirects(false);
+                int responseCode = connection.getResponseCode();
+                if (responseCode >= 300 && responseCode < 400) {
+                    String location = connection.getHeaderField("Location");
+                    connection.disconnect();
+                    if (location == null) {
+                        throw new IllegalArgumentException("重定向地址为空: " + currentUrl);
+                    }
+                    currentUrl = new URL(urlObj, location).toString();
+                    continue;
+                }
+            }
+            return urlConnection.getInputStream();
+        }
+        throw new IllegalArgumentException("网络地址重定向次数过多: " + url);
+    }
+
+    private URL toSafeUrl(String url) throws Exception {
+        URI uri = URI.create(url);
+        String host = uri.getHost();
+        if (host == null) {
+            throw new IllegalArgumentException("无效的网络地址: " + url);
+        }
+        InetAddress address = InetAddress.getByName(host);
+        if (address.isAnyLocalAddress() || address.isLoopbackAddress()
+                || address.isLinkLocalAddress() || address.isSiteLocalAddress()) {
+            throw new IllegalArgumentException("不允许访问本机或内网地址: " + host);
+        }
+        if ("169.254.169.254".equals(address.getHostAddress())) {
+            throw new IllegalArgumentException("不允许访问元数据地址: " + host);
+        }
+        return uri.toURL();
     }
 
 }
