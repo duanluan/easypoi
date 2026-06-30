@@ -146,7 +146,7 @@ public abstract class BaseExportService extends ExportCommonService {
                         sheet.getRow(i).createCell(margeCellNum);
                         sheet.getRow(i).getCell(margeCellNum).setCellStyle(getStyles(false, entity));
                     }
-                    PoiMergeCellUtil.addMergedRegion(sheet, index, index + maxHeight - 1, margeCellNum, margeCellNum);
+                PoiMergeCellUtil.addMergedRegionUnsafe(sheet, index, index + maxHeight - 1, margeCellNum, margeCellNum);
                     margeCellNum++;
                 }
             }

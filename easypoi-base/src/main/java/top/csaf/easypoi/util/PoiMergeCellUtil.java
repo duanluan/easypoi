@@ -228,6 +228,21 @@ public final class PoiMergeCellUtil {
         }
     }
 
+    public static void addMergedRegionUnsafe(Sheet sheet, int firstRow, int lastRow, int firstCol, int lastCol) {
+        if (firstRow == lastRow && firstCol == lastCol) {
+            return;
+        }
+        try {
+            sheet.addMergedRegionUnsafe(new CellRangeAddress(firstRow, lastRow, firstCol, lastCol));
+        } catch (Exception e) {
+            LOGGER.debug("发生了一次合并单元格错误,{},{},{},{}", new Integer[]{
+                    firstRow, lastRow, firstCol, lastCol
+            });
+            // 忽略掉合并的错误,不打印异常
+            LOGGER.debug(e.getMessage(), e);
+        }
+    }
+
     public static void setBorder(BorderStyle borderStyle, Sheet sheet, int firstRow, int lastRow, int firstCol, int lastCol) {
         CellRangeAddress cra = new CellRangeAddress(firstRow, lastRow, firstCol, lastCol);
         RegionUtil.setBorderBottom(borderStyle, cra, sheet);
