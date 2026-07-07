@@ -27,6 +27,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.poi.xwpf.model.XWPFHeaderFooterPolicy;
 import org.apache.poi.xwpf.usermodel.*;
 import org.apache.xmlbeans.XmlCursor;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTP;
@@ -175,12 +176,83 @@ public class ParseWord07 {
         XWPFParagraph paragraph;
         for (int i = 0; i < paragraphs.size(); i++) {
             paragraph = paragraphs.get(i);
+            this.parseInlineIf(paragraph, map);
             if (paragraph.getText().indexOf(START_STR) != -1) {
-                parseThisParagraph(paragraph, map);
+                this.parseThisParagraph(paragraph, map);
             }
 
         }
 
+    }
+
+    private void parseInlineIf(XWPFParagraph paragraph, Map<String, Object> map) throws Exception {
+        String text = paragraph.getText();
+        if (StringUtils.isEmpty(text) || text.indexOf(START_STR + IF_DELETE) == -1 || text.indexOf(START_STR + "/if" + END_STR) == -1) {
+            return;
+        }
+        List<XWPFRun> runs = paragraph.getRuns();
+        for (int i = 0; i < runs.size(); i++) {
+            text = paragraph.getText();
+            int start = text.indexOf(START_STR + IF_DELETE);
+            if (start < 0) {
+                return;
+            }
+            int conditionEnd = text.indexOf(END_STR, start);
+            int end = text.indexOf(START_STR + "/if" + END_STR, conditionEnd + END_STR.length());
+            if (conditionEnd < 0 || end < 0) {
+                return;
+            }
+            this.replaceInlineIf(paragraph, map, start, conditionEnd, end);
+            i = -1;
+        }
+    }
+
+    private void replaceInlineIf(XWPFParagraph paragraph, Map<String, Object> map, int start, int conditionEnd, int end) throws Exception {
+        String endFlag = START_STR + "/if" + END_STR;
+        String text = paragraph.getText();
+        String condition = text.substring(start + START_STR.length(), conditionEnd);
+        boolean conditionMatched = Boolean.parseBoolean(String.valueOf(eval(condition, map)));
+        int removeStart = conditionMatched ? start : conditionEnd + END_STR.length();
+        int removeEnd = conditionMatched ? conditionEnd + END_STR.length() : end;
+        this.replaceTextRange(paragraph, removeStart, removeEnd, EMPTY);
+        text = paragraph.getText();
+        int endStart = conditionMatched ? text.indexOf(endFlag, start) : text.indexOf(endFlag, removeStart);
+        if (endStart >= 0) {
+            this.replaceTextRange(paragraph, endStart, endStart + endFlag.length(), EMPTY);
+        }
+        if (!conditionMatched) {
+            text = paragraph.getText();
+            int startFlag = text.indexOf(START_STR + IF_DELETE, start);
+            if (startFlag >= 0) {
+                int startEnd = text.indexOf(END_STR, startFlag);
+                if (startEnd >= 0) {
+                    this.replaceTextRange(paragraph, startFlag, startEnd + END_STR.length(), EMPTY);
+                }
+            }
+        }
+    }
+
+    private void replaceTextRange(XWPFParagraph paragraph, int start, int end, String replacement) {
+        int offset = 0;
+        boolean replaced = false;
+        for (XWPFRun run : paragraph.getRuns()) {
+            String runText = run.getText(0);
+            if (StringUtils.isEmpty(runText)) {
+                continue;
+            }
+            int runStart = offset;
+            int runEnd = offset + runText.length();
+            if (runEnd <= start || runStart >= end) {
+                offset = runEnd;
+                continue;
+            }
+            int from = Math.max(start, runStart) - runStart;
+            int to = Math.min(end, runEnd) - runStart;
+            String value = runText.substring(0, from) + (replaced ? EMPTY : replacement) + runText.substring(to);
+            run.setText(value, 0);
+            replaced = true;
+            offset = runEnd;
+        }
     }
 
     /**
@@ -354,19 +426,34 @@ public class ParseWord07 {
      * @throws Exception
      */
     private void parseHeaderAndFoot(MyXWPFDocument doc, Map<String, Object> map) throws Exception {
+        Set<XWPFHeaderFooter> parsedHeaderFooters = Collections.newSetFromMap(new IdentityHashMap<XWPFHeaderFooter, Boolean>());
         List<XWPFHeader> headerList = doc.getHeaderList();
         for (XWPFHeader xwpfHeader : headerList) {
-            for (int i = 0; i < xwpfHeader.getListParagraph().size(); i++) {
-                parseThisParagraph(xwpfHeader.getListParagraph().get(i), map);
-            }
+            this.parseHeaderOrFooter(xwpfHeader, map, parsedHeaderFooters);
         }
         List<XWPFFooter> footerList = doc.getFooterList();
         for (XWPFFooter xwpfFooter : footerList) {
-            for (int i = 0; i < xwpfFooter.getListParagraph().size(); i++) {
-                parseThisParagraph(xwpfFooter.getListParagraph().get(i), map);
-            }
+            this.parseHeaderOrFooter(xwpfFooter, map, parsedHeaderFooters);
+        }
+        XWPFHeaderFooterPolicy policy = doc.getHeaderFooterPolicy();
+        if (policy != null) {
+            this.parseHeaderOrFooter(policy.getDefaultHeader(), map, parsedHeaderFooters);
+            this.parseHeaderOrFooter(policy.getFirstPageHeader(), map, parsedHeaderFooters);
+            this.parseHeaderOrFooter(policy.getEvenPageHeader(), map, parsedHeaderFooters);
+            this.parseHeaderOrFooter(policy.getOddPageHeader(), map, parsedHeaderFooters);
+            this.parseHeaderOrFooter(policy.getDefaultFooter(), map, parsedHeaderFooters);
+            this.parseHeaderOrFooter(policy.getFirstPageFooter(), map, parsedHeaderFooters);
+            this.parseHeaderOrFooter(policy.getEvenPageFooter(), map, parsedHeaderFooters);
+            this.parseHeaderOrFooter(policy.getOddPageFooter(), map, parsedHeaderFooters);
         }
 
+    }
+
+    private void parseHeaderOrFooter(XWPFHeaderFooter headerFooter, Map<String, Object> map, Set<XWPFHeaderFooter> parsedHeaderFooters) throws Exception {
+        if (headerFooter == null || !parsedHeaderFooters.add(headerFooter)) {
+            return;
+        }
+        this.parseAllParagraph(headerFooter.getListParagraph(), map);
     }
 
 }

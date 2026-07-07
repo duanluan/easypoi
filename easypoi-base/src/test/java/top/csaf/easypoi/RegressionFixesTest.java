@@ -16,6 +16,7 @@ import top.csaf.easypoi.handler.inter.IExcelVerifyHandler;
 import top.csaf.easypoi.excel.entity.result.ExcelVerifyHandlerResult;
 import top.csaf.easypoi.util.PoiCssUtils;
 import top.csaf.easypoi.util.PoiPublicUtil;
+import top.csaf.easypoi.word.WordExportUtil;
 import top.csaf.easypoi.word.entity.MyXWPFDocument;
 import top.csaf.easypoi.word.entity.params.ExcelListEntity;
 import top.csaf.easypoi.word.parse.excel.ExcelEntityParse;
@@ -29,6 +30,10 @@ import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.xwpf.model.XWPFHeaderFooterPolicy;
+import org.apache.poi.xwpf.usermodel.XWPFHeader;
+import org.apache.poi.xwpf.usermodel.XWPFParagraph;
+import org.apache.poi.xwpf.usermodel.XWPFRun;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.apache.poi.xwpf.usermodel.XWPFTableCell;
 import org.apache.poi.xwpf.usermodel.XWPFTableRow;
@@ -204,6 +209,87 @@ class RegressionFixesTest {
 
         assertDoesNotThrow(() -> new ExcelEntityParse().parseNextRowAndAddRow(table, 1,
                 new ExcelListEntity(List.of(new WordParent("parent", null)), WordParent.class)));
+    }
+
+    @Test
+    void wordInlineIfKeepsContentWhenConditionIsTrue() throws Exception {
+        MyXWPFDocument document = new MyXWPFDocument();
+        document.createParagraph().createRun().setText("状态：{{!if:(show)}}已显示{{/if}}。");
+
+        WordExportUtil.exportWord07(document, Map.of("show", true));
+
+        assertEquals("状态：已显示。", document.getParagraphArray(0).getText());
+    }
+
+    @Test
+    void wordInlineIfRemovesContentWhenConditionIsFalse() throws Exception {
+        MyXWPFDocument document = new MyXWPFDocument();
+        XWPFParagraph paragraph = document.createParagraph();
+        paragraph.createRun().setText("状态：{{!if:(show)}}");
+        paragraph.createRun().setText("已显示");
+        paragraph.createRun().setText("{{/if}}。");
+
+        WordExportUtil.exportWord07(document, Map.of("show", false));
+
+        assertEquals("状态：。", document.getParagraphArray(0).getText());
+    }
+
+    @Test
+    void wordInlineIfKeepsNestedPlaceholderReplacement() throws Exception {
+        MyXWPFDocument document = new MyXWPFDocument();
+        document.createParagraph().createRun().setText("姓名：{{!if:(show)}}{{name}}{{/if}}");
+
+        WordExportUtil.exportWord07(document, Map.of("show", true, "name", "Alice"));
+
+        assertEquals("姓名：Alice", document.getParagraphArray(0).getText());
+    }
+
+    @Test
+    void wordInlineIfWorksInHeader() throws Exception {
+        MyXWPFDocument document = new MyXWPFDocument();
+        XWPFHeader header = document.createHeaderFooterPolicy().createHeader(XWPFHeaderFooterPolicy.DEFAULT);
+        header.createParagraph().createRun().setText("页眉{{!if:(show)}}显示{{/if}}");
+
+        WordExportUtil.exportWord07(document, Map.of("show", false));
+
+        assertEquals("页眉", header.getParagraphArray(0).getText());
+    }
+
+    @Test
+    void wordInlineIfPreservesUnrelatedRunStyles() throws Exception {
+        MyXWPFDocument document = new MyXWPFDocument();
+        XWPFParagraph paragraph = document.createParagraph();
+        XWPFRun prefix = paragraph.createRun();
+        prefix.setBold(true);
+        prefix.setText("前");
+        paragraph.createRun().setText("{{!if:(show)}}隐藏{{/if}}");
+        XWPFRun suffix = paragraph.createRun();
+        suffix.setItalic(true);
+        suffix.setText("后");
+
+        WordExportUtil.exportWord07(document, Map.of("show", false));
+
+        assertEquals("前后", paragraph.getText());
+        assertTrue(prefix.isBold());
+        assertTrue(suffix.isItalic());
+        assertEquals("后", suffix.getText(0));
+    }
+
+    @Test
+    void wordInlineIfPreservesVisibleContentRunStyles() throws Exception {
+        MyXWPFDocument document = new MyXWPFDocument();
+        XWPFParagraph paragraph = document.createParagraph();
+        paragraph.createRun().setText("{{!if:(show)}}");
+        XWPFRun visible = paragraph.createRun();
+        visible.setBold(true);
+        visible.setText("显示");
+        paragraph.createRun().setText("{{/if}}");
+
+        WordExportUtil.exportWord07(document, Map.of("show", true));
+
+        assertEquals("显示", paragraph.getText());
+        assertTrue(visible.isBold());
+        assertEquals("显示", visible.getText(0));
     }
 
     @Test
