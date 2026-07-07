@@ -12,6 +12,7 @@ import top.csaf.easypoi.excel.entity.enmus.ExcelType;
 import top.csaf.easypoi.excel.entity.params.ExcelExportEntity;
 import top.csaf.easypoi.handler.inter.IExcelDataHandler;
 import top.csaf.easypoi.handler.inter.IReadHandler;
+import top.csaf.easypoi.handler.inter.IPoiFileHandler;
 import org.apache.poi.ss.usermodel.ClientAnchor;
 import org.apache.poi.ss.usermodel.CreationHelper;
 import org.apache.poi.ss.usermodel.Drawing;
@@ -30,7 +31,9 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -254,6 +257,57 @@ class RwocjPortedFixesTest {
     }
 
     @Test
+    void importXlsxPictureFromImageCell() throws Exception {
+        Workbook workbook = this.createImageImportWorkbook(false);
+        byte[] bytes = this.workbookBytes(workbook);
+
+        ImportParams params = new ImportParams();
+        params.setTitleRows(0);
+        params.setHeadRows(1);
+        AtomicReference<byte[]> importedImage = new AtomicReference<>();
+        params.setPoiFileHandler(new IPoiFileHandler() {
+            @Override
+            public String saveImgFile(String fileName, byte[] data, Object object) {
+                importedImage.set(data);
+                return fileName;
+            }
+        });
+
+        List<ImageImportRow> rows = ExcelImportUtil.importExcel(
+                new ByteArrayInputStream(bytes), ImageImportRow.class, params);
+
+        assertEquals(1, rows.size());
+        assertArrayEquals(ONE_PIXEL_PNG, importedImage.get());
+        assertNotNull(rows.get(0).getImage());
+    }
+
+    @Test
+    void importXlsxPictureFromConfiguredSecondSheet() throws Exception {
+        Workbook workbook = this.createImageImportWorkbook(true);
+        byte[] bytes = this.workbookBytes(workbook);
+
+        ImportParams params = new ImportParams();
+        params.setTitleRows(0);
+        params.setHeadRows(1);
+        params.setStartSheetIndex(1);
+        AtomicReference<byte[]> importedImage = new AtomicReference<>();
+        params.setPoiFileHandler(new IPoiFileHandler() {
+            @Override
+            public String saveImgFile(String fileName, byte[] data, Object object) {
+                importedImage.set(data);
+                return fileName;
+            }
+        });
+
+        List<ImageImportRow> rows = ExcelImportUtil.importExcel(
+                new ByteArrayInputStream(bytes), ImageImportRow.class, params);
+
+        assertEquals(1, rows.size());
+        assertArrayEquals(ONE_PIXEL_PNG, importedImage.get());
+        assertNotNull(rows.get(0).getImage());
+    }
+
+    @Test
     void importExcelAnnotatedListFieldKeepsDataHandlerListValue() throws Exception {
         Workbook workbook = this.createTaggedCaseWorkbook();
         byte[] bytes = this.workbookBytes(workbook);
@@ -323,6 +377,28 @@ class RwocjPortedFixesTest {
         Sheet sheet = workbook.createSheet("sheet");
         sheet.createRow(0).createCell(0).setCellValue("日期");
         sheet.createRow(1).createCell(0).setCellValue("2026-07-01,2026-07-02");
+        return workbook;
+    }
+
+    private static Workbook createImageImportWorkbook(boolean createLeadingSheet) {
+        Workbook workbook = new XSSFWorkbook();
+        if (createLeadingSheet) {
+            workbook.createSheet("empty");
+        }
+        Sheet sheet = workbook.createSheet("sheet");
+        sheet.createRow(0).createCell(0).setCellValue("名称");
+        sheet.getRow(0).createCell(1).setCellValue("图片");
+        sheet.createRow(1).createCell(0).setCellValue("测试图片");
+
+        int pictureIndex = workbook.addPicture(ONE_PIXEL_PNG, Workbook.PICTURE_TYPE_PNG);
+        CreationHelper helper = workbook.getCreationHelper();
+        ClientAnchor anchor = helper.createClientAnchor();
+        anchor.setRow1(1);
+        anchor.setCol1(1);
+        anchor.setRow2(2);
+        anchor.setCol2(2);
+        Drawing<?> drawing = sheet.createDrawingPatriarch();
+        drawing.createPicture(anchor, pictureIndex);
         return workbook;
     }
 
@@ -435,6 +511,30 @@ class RwocjPortedFixesTest {
 
         public void setDates(List<Date> dateValues) {
             dates = dateValues;
+        }
+    }
+
+    public static class ImageImportRow {
+        @Excel(name = "名称")
+        private String name;
+
+        @Excel(name = "图片", type = 2)
+        private String image;
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String rowName) {
+            name = rowName;
+        }
+
+        public String getImage() {
+            return image;
+        }
+
+        public void setImage(String rowImage) {
+            image = rowImage;
         }
     }
 
