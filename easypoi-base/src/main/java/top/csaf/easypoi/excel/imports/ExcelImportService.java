@@ -172,6 +172,9 @@ public class ExcelImportService extends ImportBaseService {
         }
         Iterator<Row> rows = sheet.rowIterator();
         for (int j = 0; j < params.getTitleRows(); j++) {
+            if (!rows.hasNext()) {
+                return (List<T>) collection;
+            }
             rows.next();
         }
         Map<Integer, String> titlemap = getTitleMap(rows, params, excelCollection, excelParams);
@@ -180,8 +183,10 @@ public class ExcelImportService extends ImportBaseService {
         Object object  = null;
         String picId;
         int    readRow = 1;
-        //跳过无效行
         for (int i = 0; i < params.getStartRows(); i++) {
+            if (!rows.hasNext()) {
+                return (List<T>) collection;
+            }
             rows.next();
         }
         //判断index 和集合,集合情况默认为第一列
@@ -373,6 +378,9 @@ public class ExcelImportService extends ImportBaseService {
         ExcelCollectionParams collectionParams = null;
         Row                   row              = null;
         for (int j = 0; j < params.getHeadRows(); j++) {
+            if (!rows.hasNext()) {
+                return titlemap;
+            }
             row = rows.next();
             if (row == null) {
                 continue;
@@ -381,7 +389,7 @@ public class ExcelImportService extends ImportBaseService {
             while (cellTitle.hasNext()) {
                 Cell   cell  = cellTitle.next();
                 String value = getKeyValue(cell);
-                value = value.replace("\n", "");
+                value = value == null ? "" : value.replace("\n", "");
                 int i = cell.getColumnIndex();
                 //用以支持重名导入
                 if (StringUtils.isNotEmpty(value)) {

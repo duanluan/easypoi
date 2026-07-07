@@ -32,6 +32,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
 import java.sql.Time;
@@ -41,6 +42,7 @@ import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.DateTimeException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
@@ -238,30 +240,25 @@ public class CellValueService {
                            String titleString, IExcelDictHandler dictHandler) throws Exception {
 
         ExcelImportEntity entity        = excelParams.get(titleString);
-        String            classFullName = "class java.lang.Object";
-        Class             clazz         = null;
+        SetterParameterType parameterType = new SetterParameterType();
         if (!(object instanceof Map)) {
-            Method setMethod = entity.getMethods() != null && entity.getMethods().size() > 0
-                    ? entity.getMethods().get(entity.getMethods().size() - 1) : entity.getMethod();
-            Type[] ts = setMethod.getGenericParameterTypes();
-            classFullName = ts[0].toString();
-            clazz = (Class) ts[0];
+            parameterType = this.resolveSetterParameterType(entity);
         }
         Object result = null;
         if(cell instanceof Cell){
-            result = getCellValue(classFullName, (Cell) cell, entity);
+            result = this.getCellValue(parameterType.classFullName, (Cell) cell, entity);
         }else{
             result = cell;
         }
         if (entity != null) {
-            result = handlerSuffix(entity.getSuffix(), result);
-            result = replaceValue(entity.getReplace(), result);
+            result = this.handlerSuffix(entity.getSuffix(), result);
+            result = this.replaceValue(entity.getReplace(), result);
             if (dictHandler != null && StringUtils.isNoneBlank(entity.getDict())) {
                 result = dictHandler.toValue(entity.getDict(), object, entity.getName(), result);
             }
         }
-        result = handlerValue(dataHandler, object, result, titleString);
-        return getValueByType(classFullName, result, entity, clazz);
+        result = this.handlerValue(dataHandler, object, result, titleString);
+        return this.getValueByType(parameterType, result, entity);
     }
 
     /**
@@ -278,15 +275,39 @@ public class CellValueService {
                            SaxReadCellEntity cellEntity, Map<String, ExcelImportEntity> excelParams,
                            String titleString) {
         ExcelImportEntity entity = excelParams.get(titleString);
+        SetterParameterType parameterType = this.resolveSetterParameterType(entity);
+        Object result        = cellEntity.getValue();
+        result = this.handlerSuffix(entity.getSuffix(), result);
+        result = this.replaceValue(entity.getReplace(), result);
+        result = this.handlerValue(dataHandler, object, result, titleString);
+        return this.getValueByType(parameterType, result, entity);
+    }
+
+    private SetterParameterType resolveSetterParameterType(ExcelImportEntity entity) {
         Method setMethod = entity.getMethods() != null && entity.getMethods().size() > 0
                 ? entity.getMethods().get(entity.getMethods().size() - 1) : entity.getMethod();
-        Type[] ts            = setMethod.getGenericParameterTypes();
-        String classFullName = ts[0].toString();
-        Object result        = cellEntity.getValue();
-        result = handlerSuffix(entity.getSuffix(), result);
-        result = replaceValue(entity.getReplace(), result);
-        result = handlerValue(dataHandler, object, result, titleString);
-        return getValueByType(classFullName, result, entity, (Class) ts[0]);
+        Type[] ts = setMethod.getGenericParameterTypes();
+        SetterParameterType parameterType = new SetterParameterType();
+        parameterType.classFullName = ts[0].toString();
+        parameterType.clazz = this.resolveClass(ts[0]);
+        if (List.class.equals(parameterType.clazz) && ts[0] instanceof ParameterizedType) {
+            Type elementType = ((ParameterizedType) ts[0]).getActualTypeArguments()[0];
+            parameterType.listElementClass = this.resolveClass(elementType);
+        }
+        return parameterType;
+    }
+
+    private Class resolveClass(Type type) {
+        if (type instanceof Class) {
+            return (Class) type;
+        }
+        if (type instanceof ParameterizedType) {
+            Type rawType = ((ParameterizedType) type).getRawType();
+            if (rawType instanceof Class) {
+                return (Class) rawType;
+            }
+        }
+        return null;
     }
 
     /**
@@ -314,8 +335,10 @@ public class CellValueService {
      * @param clazz
      * @return
      */
-    private Object getValueByType(String classFullName, Object result, ExcelImportEntity entity, Class clazz) {
+    private Object getValueByType(SetterParameterType parameterType, Object result, ExcelImportEntity entity) {
         try {
+            String classFullName = parameterType.classFullName;
+            Class clazz = parameterType.clazz;
             //过滤空和空字符串,如果基本类型null会在上层抛出,这里就不处理了
             if (result == null || StringUtils.isBlank(result.toString())) {
                 return null;
@@ -359,12 +382,18 @@ public class CellValueService {
                 // double类型防止科学计数法
                 if (result instanceof Double) {
                     return PoiPublicUtil.doubleToString((Double) result);
-                }
-                return String.valueOf(result);
             }
-            if (clazz != null && clazz.isEnum()) {
-                if (StringUtils.isNotEmpty(entity.getEnumImportMethod())) {
-                    return PoiReflectorUtil.fromCache(clazz).execEnumStaticMethod(entity.getEnumImportMethod(), result);
+            return String.valueOf(result);
+        }
+        if (List.class.equals(clazz) && result instanceof List) {
+            return result;
+        }
+        if (List.class.equals(clazz) && this.isSupportedListElementClass(parameterType.listElementClass)) {
+            return this.convertListValue(String.valueOf(result), entity, parameterType.listElementClass);
+        }
+        if (clazz != null && clazz.isEnum()) {
+            if (StringUtils.isNotEmpty(entity.getEnumImportMethod())) {
+                return PoiReflectorUtil.fromCache(clazz).execEnumStaticMethod(entity.getEnumImportMethod(), result);
                 } else {
                     return Enum.valueOf(clazz, result.toString());
                 }
@@ -374,6 +403,31 @@ public class CellValueService {
             LOGGER.error(e.getMessage(), e);
             throw new ExcelImportException(ExcelImportEnum.GET_VALUE_ERROR);
         }
+    }
+
+    private boolean isSupportedListElementClass(Class clazz) {
+        return clazz == null || Object.class.equals(clazz) || Date.class.equals(clazz) || String.class.equals(clazz) || Boolean.class.equals(clazz) || Double.class.equals(clazz)
+                || Long.class.equals(clazz) || Float.class.equals(clazz) || Integer.class.equals(clazz)
+                || BigDecimal.class.equals(clazz) || (clazz != null && clazz.isEnum());
+    }
+
+    private List<Object> convertListValue(String value, ExcelImportEntity entity, Class elementClass) {
+        List<Object> values = new ArrayList<Object>();
+        String[] splitValues = value.split(",");
+        Class convertedElementClass = elementClass == null || Object.class.equals(elementClass) ? String.class : elementClass;
+        for (String splitValue : splitValues) {
+            SetterParameterType elementType = new SetterParameterType();
+            elementType.classFullName = convertedElementClass.toString();
+            elementType.clazz = convertedElementClass;
+            values.add(this.getValueByType(elementType, splitValue, entity));
+        }
+        return values;
+    }
+
+    private static class SetterParameterType {
+        private String classFullName = "class java.lang.Object";
+        private Class clazz;
+        private Class listElementClass;
     }
 
     /**

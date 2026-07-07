@@ -87,7 +87,7 @@ public final class PoiPublicUtil {
                 if (isNotUserExcelUserThis(null, field, targetId)) {
                     continue;
                 }
-                if (isCollection(field.getType())) {
+                if (isCollection(field.getType()) && field.getAnnotation(ExcelCollection.class) != null) {
                     ExcelCollection collection = field.getAnnotation(ExcelCollection.class);
                     PoiReflectorUtil.fromCache(clazz).setValue(obj, field.getName(), collection.type().newInstance());
                 } else if (!isJavaClass(field) && !field.getType().isEnum()) {

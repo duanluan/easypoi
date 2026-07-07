@@ -127,7 +127,7 @@ public class ImportBaseService {
             if (PoiPublicUtil.isNotUserExcelUserThis(null, field, targetId)) {
                 continue;
             }
-            if (PoiPublicUtil.isCollection(field.getType())) {
+            if (PoiPublicUtil.isCollection(field.getType()) && field.getAnnotation(ExcelCollection.class) != null) {
                 // 集合对象设置属性
                 ExcelCollection excel = field.getAnnotation(ExcelCollection.class);
                 ExcelCollectionParams collection = new ExcelCollectionParams();
